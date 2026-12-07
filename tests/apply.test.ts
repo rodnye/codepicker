@@ -82,6 +82,14 @@ And more ${bt(4)}more code${bt(4)}
     expect(files[0].isBinary).toBe(true);
   });
 
+  it('identifies binary files as emitted by pick', () => {
+    const input = `${bt(3)}png\n// logo.png\n// [BINARY FILE] - Size: 0.024 MB\n${bt(3)}`;
+
+    const files = parseCodeBlocks(input);
+    expect(files).toHaveLength(1);
+    expect(files[0].isBinary).toBe(true);
+  });
+
   it('identifies truncated files', () => {
     const input = `${bt(3)}ts\n// file.ts\ncontent\n// ... (100 more lines truncated)\n${bt(3)}`;
 
