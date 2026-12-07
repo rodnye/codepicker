@@ -98,13 +98,18 @@ export const main = async () => {
               await clipboard.write(output);
               console.log('✔ Copied to clipboard successfully.');
             } catch (error) {
-              throw new Error(`Error copying to clipboard: ${error}`);
+              throw new Error(`Error copying to clipboard: ${error}`, {
+                cause: error,
+              });
             }
           } else {
             console.log(output);
           }
-        } catch (error: any) {
-          console.error('✖ Error:', error.message);
+        } catch (error) {
+          console.error(
+            '✖ Error:',
+            error instanceof Error ? error.message : String(error),
+          );
           process.exitCode = 1;
         }
       },
@@ -142,7 +147,9 @@ export const main = async () => {
                 throw new Error('Clipboard is empty.');
               }
             } catch (error) {
-              throw new Error(`Error reading from clipboard: ${error}`);
+              throw new Error(`Error reading from clipboard: ${error}`, {
+                cause: error,
+              });
             }
           } else {
             if (!inputFile) {
@@ -189,8 +196,11 @@ export const main = async () => {
               console.log(`    - ${f.path}: ${f.cause}`),
             );
           }
-        } catch (error: any) {
-          console.error('✖ Error:', error.message);
+        } catch (error) {
+          console.error(
+            '✖ Error:',
+            error instanceof Error ? error.message : String(error),
+          );
           process.exitCode = 1;
         }
       },
