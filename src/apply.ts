@@ -1,4 +1,5 @@
-import { writeFile, mkdir, stat } from 'fs/promises';
+import { writeFile, mkdir, stat, readFile } from 'fs/promises';
+import { isBinaryFile } from './utils/binary';
 import path from 'path';
 
 export interface ParsedFile {
@@ -7,12 +8,84 @@ export interface ParsedFile {
   isBinary: boolean;
 }
 
+export const EDIT_BLOCK_TAG = '@codepicker-edit';
+
+export interface ParsedFileBlock extends ParsedFile {
+  kind: 'file';
+}
+
+export interface ParsedEditBlock {
+  kind: 'edit';
+  filePath: string;
+  oldString: string;
+  newString: string;
+  replaceAll: boolean;
+}
+
+export interface InvalidEditBlock {
+  kind: 'edit';
+  filePath?: string;
+  error: string;
+}
+
+export type ParsedBlock = ParsedFileBlock | ParsedEditBlock | InvalidEditBlock;
+
 /**
- * Parse a document containing code blocks and extract file paths and contents
- * Handles varying numbers of backticks and ignores "noise" between blocks
+ * Parse the JSON body of a `@codepicker-edit` block
  */
-export const parseCodeBlocks = (input: string): ParsedFile[] => {
-  const files: ParsedFile[] = [];
+const parseEditBody = (body: string): ParsedEditBlock | InvalidEditBlock => {
+  let data: unknown;
+  try {
+    data = JSON.parse(body);
+  } catch (error) {
+    return {
+      kind: 'edit',
+      error: `invalid JSON: ${error instanceof Error ? error.message : String(error)}`,
+    };
+  }
+
+  if (typeof data !== 'object' || data === null || Array.isArray(data)) {
+    return { kind: 'edit', error: 'body must be a JSON object' };
+  }
+
+  const obj = data as Record<string, unknown>;
+  const filePath =
+    typeof obj.file_path === 'string' && obj.file_path.trim() !== ''
+      ? obj.file_path.trim()
+      : undefined;
+
+  const fail = (error: string): InvalidEditBlock => ({
+    kind: 'edit',
+    filePath,
+    error,
+  });
+
+  if (!filePath) return fail('file_path must be a non-empty string');
+  if (typeof obj.old_string !== 'string' || obj.old_string === '')
+    return fail('old_string must be a non-empty string');
+  if (typeof obj.new_string !== 'string')
+    return fail('new_string must be a string');
+  if (obj.replace_all !== undefined && typeof obj.replace_all !== 'boolean')
+    return fail('replace_all must be a boolean');
+  if (obj.old_string === obj.new_string)
+    return fail('old_string and new_string are identical');
+
+  return {
+    kind: 'edit',
+    filePath,
+    oldString: obj.old_string,
+    newString: obj.new_string,
+    replaceAll: obj.replace_all ?? false,
+  };
+};
+
+/**
+ * Parse a document containing codepick blocks and `@codepicker-edit` blocks,
+ * in document order. Handles varying numbers of backticks and ignores "noise"
+ * between blocks
+ */
+export const parseBlocks = (input: string): ParsedBlock[] => {
+  const blocks: ParsedBlock[] = [];
   const lines = input.split('\n');
 
   let i = 0;
@@ -24,11 +97,8 @@ export const parseCodeBlocks = (input: string): ParsedFile[] => {
 
     if (backtickMatch) {
       const numBackticks = backtickMatch[1].length;
-
-      //
       const closingLine = '`'.repeat(numBackticks);
 
-      //
       let j = i + 1;
       while (j < lines.length && lines[j].trim() !== closingLine) {
         j++;
@@ -38,9 +108,11 @@ export const parseCodeBlocks = (input: string): ParsedFile[] => {
         // found closing!! - extract content between opening and closing
         const contentLines = lines.slice(i + 1, j);
 
-        // First line should be file path comment
-        // For example: `// src/some/thinghs.java`
-        if (contentLines.length > 0) {
+        if (backtickMatch[2] === EDIT_BLOCK_TAG) {
+          blocks.push(parseEditBody(contentLines.join('\n')));
+        } else if (contentLines.length > 0) {
+          // First line should be file path comment
+          // For example: `// src/some/thinghs.java`
           const firstLine = contentLines[0].trim();
           if (firstLine.startsWith('// ')) {
             const filePath = firstLine.slice(3).trim();
@@ -52,7 +124,7 @@ export const parseCodeBlocks = (input: string): ParsedFile[] => {
             // binary placeholder written by `pick` instead of the real bytes
             const isBinary = content.trimStart().startsWith('// [BINARY FILE]');
 
-            files.push({ filePath, content, isBinary });
+            blocks.push({ kind: 'file', filePath, content, isBinary });
           }
         }
 
@@ -64,8 +136,21 @@ export const parseCodeBlocks = (input: string): ParsedFile[] => {
     i++;
   }
 
-  return files;
+  return blocks;
 };
+
+/**
+ * Parse a document containing code blocks and extract file paths and contents
+ * Handles varying numbers of backticks and ignores "noise" between blocks
+ */
+export const parseCodeBlocks = (input: string): ParsedFile[] =>
+  parseBlocks(input)
+    .filter((b): b is ParsedFileBlock => b.kind === 'file')
+    .map(({ filePath, content, isBinary }) => ({
+      filePath,
+      content,
+      isBinary,
+    }));
 
 export interface ApplyResult {
   created: string[];
@@ -129,4 +214,197 @@ export const applyFiles = async (
   }
 
   return { created, updated, skipped };
+};
+
+export interface ApplyBlocksResult {
+  created: string[];
+  updated: string[];
+  skipped: { path: string; cause: string }[];
+  /** validation errors (phase 1). When non-empty, nothing was written */
+  errors: { block: number; path?: string; cause: string }[];
+  /** errors while writing to disk (phase 2, best effort) */
+  writeErrors: { path: string; cause: string }[];
+}
+
+export interface ApplyBlocksOptions {
+  dryRun?: boolean;
+}
+
+const countOccurrences = (haystack: string, needle: string): number => {
+  let count = 0;
+  let pos = haystack.indexOf(needle);
+  while (pos !== -1) {
+    count++;
+    pos = haystack.indexOf(needle, pos + needle.length);
+  }
+  return count;
+};
+
+const toCRLF = (s: string) => s.replace(/\r?\n/g, '\r\n');
+
+/**
+ * Apply a single edit to a content string. Returns the new content or an error cause
+ */
+const applyEdit = (
+  content: string,
+  edit: ParsedEditBlock,
+): { content: string } | { error: string } => {
+  let { oldString, newString } = edit;
+  let count = countOccurrences(content, oldString);
+
+  // LLMs rarely emit `\r`: retry with CRLF line endings on CRLF files
+  if (count === 0 && content.includes('\r\n') && oldString.includes('\n')) {
+    const crlfOld = toCRLF(oldString);
+    const crlfCount = countOccurrences(content, crlfOld);
+    if (crlfCount > 0) {
+      oldString = crlfOld;
+      newString = toCRLF(newString);
+      count = crlfCount;
+    }
+  }
+
+  if (count === 0) return { error: 'old_string not found' };
+  if (count > 1 && !edit.replaceAll) {
+    return {
+      error: `old_string found ${count} times; add more context or use replace_all`,
+    };
+  }
+
+  // split/join instead of String.replace to avoid `$&`-style patterns in new_string
+  if (edit.replaceAll) {
+    return { content: content.split(oldString).join(newString) };
+  }
+  const idx = content.indexOf(oldString);
+  return {
+    content:
+      content.slice(0, idx) + newString + content.slice(idx + oldString.length),
+  };
+};
+
+/**
+ * Apply parsed blocks (full files and edits) all-or-nothing:
+ * 1. plan every change in memory, collecting validation errors
+ * 2. only if there were no errors, write the files (best effort)
+ */
+export const applyBlocks = async (
+  blocks: ParsedBlock[],
+  baseDir?: string,
+  options: ApplyBlocksOptions = {},
+): Promise<ApplyBlocksResult> => {
+  const result: ApplyBlocksResult = {
+    created: [],
+    updated: [],
+    skipped: [],
+    errors: [],
+    writeErrors: [],
+  };
+
+  const resolvedBase = path.resolve(baseDir || process.cwd());
+
+  // planned content, in first-touch order
+  const planned = new Map<string, string>();
+  // whether each touched path existed on disk before applying
+  const existed = new Map<string, boolean>();
+
+  const existsOnDisk = async (fullPath: string): Promise<boolean> => {
+    if (!existed.has(fullPath)) {
+      let exists = false;
+      try {
+        await stat(fullPath);
+        exists = true;
+      } catch {
+        // doesn't exist
+      }
+      existed.set(fullPath, exists);
+    }
+    return existed.get(fullPath)!;
+  };
+
+  for (const [index, block] of blocks.entries()) {
+    const blockNum = index + 1;
+    const addError = (cause: string, p = block.filePath) =>
+      result.errors.push({ block: blockNum, path: p, cause });
+
+    if ('error' in block) {
+      addError(block.error);
+      continue;
+    }
+
+    const fullPath = path.resolve(resolvedBase, block.filePath);
+    if (
+      !fullPath.startsWith(resolvedBase + path.sep) &&
+      fullPath !== resolvedBase
+    ) {
+      addError('path traversal blocked');
+      continue;
+    }
+
+    if (block.kind === 'file') {
+      if (block.isBinary) {
+        result.skipped.push({ path: fullPath, cause: 'is binary' });
+        continue;
+      }
+      await existsOnDisk(fullPath);
+      planned.set(fullPath, block.content);
+      continue;
+    }
+
+    // edit block
+    let current = planned.get(fullPath);
+    if (current === undefined) {
+      if (!(await existsOnDisk(fullPath))) {
+        addError('file not found');
+        continue;
+      }
+      let buffer: Buffer;
+      try {
+        buffer = await readFile(fullPath);
+      } catch (error) {
+        addError(
+          `cannot read file: ${error instanceof Error ? error.message : String(error)}`,
+        );
+        continue;
+      }
+      if (isBinaryFile(buffer)) {
+        addError('is binary');
+        continue;
+      }
+      current = buffer.toString('utf-8');
+    }
+
+    const edited = applyEdit(current, block);
+    if ('error' in edited) {
+      // a failed edit changes nothing: later edits see the last valid content
+      addError(edited.error);
+      continue;
+    }
+
+    planned.set(fullPath, edited.content);
+  }
+
+  if (result.errors.length > 0) {
+    return result;
+  }
+
+  for (const [fullPath, content] of planned) {
+    if (!options.dryRun) {
+      try {
+        await mkdir(path.dirname(fullPath), { recursive: true });
+        await writeFile(fullPath, content, 'utf-8');
+      } catch (error) {
+        result.writeErrors.push({
+          path: fullPath,
+          cause: error instanceof Error ? error.message : String(error),
+        });
+        continue;
+      }
+    }
+    if (existed.get(fullPath)) {
+      result.updated.push(fullPath);
+    } else {
+      result.created.push(fullPath);
+    }
+  }
+
+  return result;
 };

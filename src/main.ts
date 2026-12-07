@@ -2,7 +2,7 @@ import { Command } from 'commander';
 import { version } from '../package.json';
 import clipboard from 'clipboardy';
 import { pickFiles, PickOptions } from './pick';
-import { applyFiles, parseCodeBlocks } from './apply';
+import { applyBlocks, parseBlocks } from './apply';
 
 export const main = async () => {
   const program = new Command();
@@ -162,27 +162,41 @@ export const main = async () => {
             content = await readFile(inputFile, 'utf-8');
           }
 
-          const parsed = parseCodeBlocks(content);
+          const blocks = parseBlocks(content);
 
-          if (parsed.length === 0) {
+          if (blocks.length === 0) {
             throw new Error('No valid code blocks found in the input.');
           }
 
-          console.log(`Found ${parsed.length} file(s) to process:\n`);
+          console.log(`Found ${blocks.length} block(s) to process:\n`);
 
-          for (const file of parsed) {
-            const status = file.isBinary ? '[SKIP - binary]' : '[OK]';
-            console.log(`  ${status} ${file.filePath}`);
+          for (const block of blocks) {
+            let status: string;
+            if (block.kind === 'edit') status = '[EDIT]';
+            else if (block.isBinary) status = '[SKIP - binary]';
+            else status = '[OK]';
+            console.log(`  ${status} ${block.filePath ?? '(invalid edit)'}`);
           }
 
-          if (options.dryRun) {
-            console.log('\n[Dry run] No files were modified.');
+          const result = await applyBlocks(blocks, options.dir, {
+            dryRun: options.dryRun,
+          });
+
+          if (result.errors.length > 0) {
+            console.log(`\nErrors: ${result.errors.length}`);
+            result.errors.forEach((e) =>
+              console.log(`  #${e.block} ${e.path ?? '(no path)'}: ${e.cause}`),
+            );
+            console.log('\nNo files were modified.');
+            process.exitCode = 1;
             return;
           }
 
-          const result = await applyFiles(parsed, options.dir);
-
-          console.log('\nResults:');
+          if (options.dryRun) {
+            console.log('\n[Dry run] All blocks are valid. Would apply:');
+          } else {
+            console.log('\nResults:');
+          }
           if (result.created.length > 0) {
             console.log(`  Created: ${result.created.length}`);
             result.created.forEach((f) => console.log(`    + ${f}`));
@@ -196,6 +210,16 @@ export const main = async () => {
             result.skipped.forEach((f) =>
               console.log(`    - ${f.path}: ${f.cause}`),
             );
+          }
+          if (result.writeErrors.length > 0) {
+            console.log(`  Failed to write: ${result.writeErrors.length}`);
+            result.writeErrors.forEach((f) =>
+              console.log(`    ! ${f.path}: ${f.cause}`),
+            );
+            process.exitCode = 1;
+          }
+          if (options.dryRun) {
+            console.log('\n[Dry run] No files were modified.');
           }
         } catch (error) {
           console.error(
