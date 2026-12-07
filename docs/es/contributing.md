@@ -13,7 +13,7 @@ Si encuentras un error, por favor abre un issue en [GitHub](https://github.com/r
 
 ## Mejorar la documentación
 
-La documentación está en la carpeta `website/docs`. Puedes enviar un Pull Request con tus mejoras.
+La documentación está en la carpeta `docs/` y se genera con VitePress. Puedes enviar un Pull Request con tus mejoras.
 
 ## Desarrollo
 
@@ -45,8 +45,7 @@ pnpm test
 ### Ejecutar el sitio de documentación localmente
 
 ```bash
-pnpm install
-pnpm run web:start
+pnpm docs:dev
 ```
 
 ## Enviar un Pull Request

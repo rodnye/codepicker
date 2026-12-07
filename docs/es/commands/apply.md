@@ -54,7 +54,7 @@ codep apply -c --dry-run
 
 ### Aplicar en un Directorio Específico
 
-Útil si quieres aplicar los cambios en una rama diferente o un directorio de pruebas:
+Útil si quieres aplicar los cambios en otra copia del proyecto o en un directorio de pruebas:
 
 ```bash
 codep apply -c -d ./test-environment

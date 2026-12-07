@@ -103,5 +103,4 @@ decrementButton.addEventListener('click', () => {
 
 :::
 
-En tres simples pasos utilizamos la IA para hacer cambios en nuestro proyecto sin gastar tokens ni esperar por las respuestas de un agente.
-Se utilizó solamente la potencia de un chat de IA.
+En tres pasos aplicamos los cambios de la IA a nuestro proyecto usando solo un chat, sin agentes ni integraciones con el editor.

@@ -2,7 +2,7 @@
 
 ## Requisitos previos
 
-- [Node.js](https://nodejs.org) versión 18 o superior.
+- [Node.js](https://nodejs.org) versión 22.12 o superior.
 - npm, yarn o pnpm.
 
 ## Instalación global (recomendada)
@@ -73,7 +73,7 @@ $ deno install -g npm:codepicker-tool@latest
 
 :::
 
-O si usas `npx`, siempre obtendrás la última versión disponible.
+Si usas `npx` (o equivalente), puedes forzar la última versión con `npx codepicker-tool@latest`.
 
 ## Uso con ejecución directa (sin instalación)
 
@@ -137,7 +137,7 @@ Luego puedes agregar scripts en tu `package.json`:
 {
   "scripts": {
     "pick:tests": "codepicker pick 'tests/**'",
-    "pick:src": "codepicker pick 'src/**' '!**.svg'"
+    "pick:src": "codepicker pick 'src/**' '!**/*.svg'"
   }
 }
 ```
