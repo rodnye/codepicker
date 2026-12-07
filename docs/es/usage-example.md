@@ -39,21 +39,21 @@ button.addEventListener('click', () => {
 
 Supongamos que además del botón de aumentar, necesitamos un botón para reducir el contador. Como somos muy productivos _(\*muy vagos)_, utilizaremos Codepicker para que alguna IA lo haga. Así que ejecutamos en la terminal el comando
 
-```shell
+```sh
 codepicker "**" -c
 ```
 
-Esto hace que se copie en nuestro portapapeles el contenido del proyecto entero. A continuación, vayamos a Deepseek y pidamos lo que nos hace falta
+Esto hace que se copie en nuestro portapapeles el contenido del proyecto entero. A continuación, vayamos a DeepSeek y pidamos lo que nos hace falta
 
-![Imagen de ejemplo de solicitud a Deepseek](../assets/waiting_deepseek_response.png)
+![Imagen de ejemplo de solicitud a DeepSeek](../assets/waiting_deepseek_response.png)
 
 Cuando responda, copiamos su respuesta completa
 
-![Imagen de copiar respuesta desde deepseek](../assets/copy_deepseek_response.jpg)
+![Imagen de copiar respuesta desde DeepSeek](../assets/copy_deepseek_response.jpg)
 
 Y ejecutamos el comando de aplicar los cambios. Esto toma la respuesta que copiamos previamente y aplica los fragmentos de código
 
-```shell
+```sh
 codepicker apply -c
 ```
 

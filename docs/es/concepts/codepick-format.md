@@ -2,7 +2,7 @@
 
 El **Formato Codepick** es una sintaxis estructurada de Markdown diseñada para incrustar contenido de archivos junto con sus rutas de destino.
 
-Este formato es el núcleo de cómo Codepicker se comunica con los LLMs, garantizando que el contexto se preserve y se pueda aplicar de vuelta al sistema de archivos sin ambigüedades.
+Es lo que genera `pick` y lo que lee `apply`, así que es también el formato en el que debe responder el LLM.
 
 ## Estructura
 

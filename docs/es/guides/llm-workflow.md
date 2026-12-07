@@ -1,13 +1,13 @@
 # Flujo de Trabajo con LLMs
 
-Codepicker brilla cuando se integra en tu flujo de trabajo diario con Modelos de Lenguaje Grande (LLMs) como ChatGPT, Claude o Gemini. Aquí te mostramos cómo sacarle el máximo provecho.
+Cómo usar Codepicker con un chat de LLM (ChatGPT, Claude, Gemini…) de principio a fin.
 
 ## El Problema del Contexto
 
 Los LLMs tienen ventanas de contexto limitadas y a menudo "olvidan" o alucinan rutas de archivos cuando se les pide que modifiquen código.
 Además, copiar y pegar manualmente decenas de archivos es propenso a errores.
 
-## La Solución: Codepicker
+## Paso a paso
 
 ### Paso 1: Extraer Contexto
 
@@ -18,7 +18,7 @@ codep -cD "src/services/**/*.ts" "src/views/**/*.tsx"
 ```
 
 :::info El flag `-D`
-El flag `-D` (o `--include-docs`) es **crucial**. Añade la especificación del formato Codepick al final del prompt. Esto "entrena" al LLM en el momento para que devuelva la respuesta en el formato exacto que `codep apply` puede procesar.
+El flag `-D` (o `--include-docs`) añade al final del prompt las reglas del formato Codepick, para que el LLM responda en el formato que `codep apply` sabe procesar. Úsalo sobre todo cuando el LLM no conozca el formato.
 :::
 
 ### Paso 2: Interactuar con el LLM

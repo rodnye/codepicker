@@ -1,15 +1,10 @@
----
-sidebar_position: 3
-slug: /commands/pick
----
-
 # Comando Pick
 
 El comando `pick` (que es el comando por defecto) extrae el contenido de tus archivos y lo convierte a Markdown estructurado.
 
 ## Sintaxis Básica
 
-```bash
+```sh
 codepicker pick [opciones] [patrones...]
 ```
 
@@ -17,7 +12,7 @@ codepicker pick [opciones] [patrones...]
 
 El subcomando `pick` es opcional. Puedes simplemente usar:
 
-```bash
+```sh
 codepicker [opciones] [patrones...]
 ```
 
@@ -34,10 +29,10 @@ codepicker [opciones] [patrones...]
 | `-l, --lines <n>`          | Limita el número de líneas por archivo.                                                                                                                  |
 | `--paths`                  | Muestra solo las rutas de los archivos, sin contenido.                                                                                                   |
 | `--include-line-numbers`   | Añade números de línea al inicio de cada línea.                                                                                                          |
-| `--no-gitignore`           | Ignora las reglas de `.gitignore`.                                                                                                                       |
-| `--no-codeignore`          | Ignora las reglas de `.codeignore`.                                                                                                                      |
-| `--no-dot-ignore`          | Ignora las reglas de `.ignore`.                                                                                                                          |
-| `--no-default-patterns`    | Ignora los patrones por defecto (node_modules, .git, etc.).                                                                                              |
+| `--no-gitignore`           | No aplica las reglas de `.gitignore`.                                                                                                                    |
+| `--no-codeignore`          | No aplica las reglas de `.codeignore`.                                                                                                                   |
+| `--no-dot-ignore`          | No aplica las reglas de `.ignore`.                                                                                                                       |
+| `--no-default-patterns`    | No aplica los patrones por defecto (node_modules, .git, etc.).                                                                                           |
 | `--remote <url>`           | Lee código desde un repositorio remoto.                                                                                                                  |
 | `--remote-branch <branch>` | Especifica una rama, tag o commit del repositorio remoto.                                                                                                |
 
@@ -47,7 +42,7 @@ codepicker [opciones] [patrones...]
 
 Extraer todos los archivos de React y copiarlos al portapapeles:
 
-```bash
+```sh
 codep -c "src/**/*.tsx"
 ```
 
@@ -55,7 +50,7 @@ codep -c "src/**/*.tsx"
 
 Si notas que el LLM no respeta el formato de salida, incluye la documentación del formato:
 
-```bash
+```sh
 codep -cD "src/services/**/*.ts"
 ```
 
@@ -63,7 +58,7 @@ codep -cD "src/services/**/*.ts"
 
 Útil para alimentar otras herramientas como `xargs` o `grep`:
 
-```bash
+```sh
 codep "src/**/*.ts" --paths -a
 ```
 
@@ -71,7 +66,7 @@ codep "src/**/*.ts" --paths -a
 
 Para archivos muy grandes donde solo necesitas ver la estructura:
 
-```bash
+```sh
 codep "src/**/*.ts" -l 50
 ```
 
@@ -79,6 +74,6 @@ codep "src/**/*.ts" -l 50
 
 Extraer código de un repositorio remoto sin clonarlo tú: Codepicker lo clona en un directorio temporal.
 
-```bash
+```sh
 codep "src/**/*.ts" --remote https://github.com/rodnye/codepicker --remote-branch main
 ```

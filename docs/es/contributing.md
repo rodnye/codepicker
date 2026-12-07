@@ -19,32 +19,32 @@ La documentación está en la carpeta `docs/` y se genera con VitePress. Puedes 
 
 ### Clonar el repositorio
 
-```bash
+```sh
 git clone https://github.com/rodnye/codepicker.git
 cd codepicker
 ```
 
 ### Instalar dependencias
 
-```bash
+```sh
 pnpm install
 ```
 
 ### Construir el proyecto
 
-```bash
+```sh
 pnpm run build
 ```
 
 ### Ejecutar pruebas
 
-```bash
+```sh
 pnpm test
 ```
 
 ### Ejecutar el sitio de documentación localmente
 
-```bash
+```sh
 pnpm docs:dev
 ```
 

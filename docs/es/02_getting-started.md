@@ -1,6 +1,6 @@
 # Primeros Pasos
 
-Instalar y configurar Codepicker es extremadamente sencillo. Sigue estos pasos para empezar a optimizar tu flujo de trabajo con LLMs.
+Cómo instalar Codepicker y hacer tu primera extracción.
 
 ## Requisitos Previos
 
@@ -14,11 +14,11 @@ Puedes instalar Codepicker globalmente para tenerlo disponible en cualquier proy
 ::: code-group
 
 ```sh [npm]
-$ npm install -g codepicker-tool
+npm install -g codepicker-tool
 ```
 
 ```sh [pnpm]
-$ pnpm add -g codepicker-tool
+pnpm add -g codepicker-tool
 ```
 
 ```sh [yarn]
@@ -27,11 +27,11 @@ yarn global add codepicker-tool
 ```
 
 ```sh [bun]
-$ bun add -g codepicker-tool
+bun add -g codepicker-tool
 ```
 
 ```sh [deno]
-$ deno install -g codepicker-tool
+deno install -g codepicker-tool
 ```
 
 :::

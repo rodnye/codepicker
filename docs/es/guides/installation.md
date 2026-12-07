@@ -9,24 +9,24 @@ Para actualizar a la última versión:
 ::: code-group
 
 ```sh [npm]
-$ npm update -g codepicker-tool
+npm update -g codepicker-tool
 ```
 
 ```sh [pnpm]
-$ pnpm update -g codepicker-tool
+pnpm update -g codepicker-tool
 ```
 
 ```sh [yarn]
-# Para Yarn >=2.x no existe este comando, por favor revisar uso directo con $yarn dlx más adelante
-$ yarn global upgrade codepicker-tool
+# Para Yarn >=2.x no existe este comando, por favor revisar uso directo con `yarn dlx` más adelante
+yarn global upgrade codepicker-tool
 ```
 
 ```sh [bun]
-$ bun update -g codepicker-tool
+bun update -g codepicker-tool
 ```
 
 ```sh [deno]
-$ deno install -g npm:codepicker-tool@latest
+deno install -g npm:codepicker-tool@latest
 ```
 
 :::
@@ -40,23 +40,23 @@ Si prefieres no instalar globalmente, puedes ejecutar Codepicker directamente co
 ::: code-group
 
 ```sh [npm]
-$ npx codepicker-tool
+npx codepicker-tool
 ```
 
 ```sh [pnpm]
-$ pnpm dlx codepicker-tool
+pnpm dlx codepicker-tool
 ```
 
 ```sh [yarn]
-$ yarn dlx codepicker-tool
+yarn dlx codepicker-tool
 ```
 
 ```sh [bun]
-$ bunx codepicker-tool
+bunx codepicker-tool
 ```
 
 ```sh [deno]
-$ deno run -A npm:codepicker-tool
+deno run -A npm:codepicker-tool
 ```
 
 :::
@@ -66,23 +66,23 @@ $ deno run -A npm:codepicker-tool
 ::: code-group
 
 ```sh [npm]
-$ npm install -D codepicker-tool
+npm install -D codepicker-tool
 ```
 
 ```sh [pnpm]
-$ pnpm add -D codepicker-tool
+pnpm add -D codepicker-tool
 ```
 
 ```sh [yarn]
-$ yarn add -D codepicker-tool
+yarn add -D codepicker-tool
 ```
 
 ```sh [bun]
-$ bun add -d codepicker-tool
+bun add -d codepicker-tool
 ```
 
 ```sh [deno]
-$ deno add -D codepicker-tool
+deno add -D codepicker-tool
 ```
 
 :::

@@ -16,7 +16,7 @@ hero:
 
 features:
   - title: Optimizado para IA
-    details: El código de tu proyecto se empaqueta a un archivo legible que es entendido perfectamente por modelos LLM como ChatGPT, Claude, Deepseek entre otros.
+    details: El código de tu proyecto se empaqueta en un solo archivo que cualquier LLM (ChatGPT, Claude, DeepSeek…) puede leer.
   - title: Aplica los cambios
     details: Cualquier respuesta de chat de IA puede ser insertada en tu proyecto con un solo comando!
   - title: Hazte Portable

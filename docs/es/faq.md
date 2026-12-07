@@ -12,7 +12,7 @@ Sí, cualquier modelo que pueda generar texto en Markdown puede producir salida 
 
 Usa la opción `-l, --lines` para limitar el número de líneas por archivo. También puedes excluir archivos con patrones glob negativos, por ejemplo:
 
-```bash
+```sh
 codepicker "src/**/*.ts" "!src/**/*.test.ts"
 ```
 
