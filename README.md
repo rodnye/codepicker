@@ -112,6 +112,9 @@ codepicker apply [options] [dump-file]
 | `-c, --clipboard`  | Read from clipboard instead of dump file |
 | `-d, --dir <path>` | Target directory (default current)       |
 | `--dry-run`        | Preview changes without write            |
+| `-y, --yes`        | Run shell blocks without confirmation    |
+
+Besides full-file blocks and `@codepicker-edit` blocks, `apply` runs `@codepicker-shell` blocks (delete, move, query...) in document order, asking for confirmation before each command unless `-y` is given. With `-c`, if any command ran, a report with the command outputs is copied back to the clipboard so you can paste it to the LLM. See [CODEPICK_FORMAT.md](./CODEPICK_FORMAT.md).
 
 ## Typical Workflow
 

@@ -316,3 +316,93 @@ describe('applyBlocks', () => {
     expect(await read('ok.ts')).toBe('ok');
   });
 });
+
+const shellBlock = (obj: unknown, n = 5) =>
+  `${bt(n)}@codepicker-shell\n${typeof obj === 'string' ? obj : JSON.stringify(obj)}\n${bt(n)}`;
+
+describe('parseBlocks with shell blocks', () => {
+  it('parses a shell block with default timeout', () => {
+    expect(
+      parseBlocks(shellBlock({ command: 'rm -r x', description: 'Remove x' })),
+    ).toEqual([
+      {
+        kind: 'shell',
+        command: 'rm -r x',
+        description: 'Remove x',
+        timeout: 120000,
+      },
+    ]);
+  });
+
+  it('keeps document order across file, edit and shell blocks', () => {
+    const input = [
+      `${bt(5)}ts\n// a.ts\nconst a = 1;\n${bt(5)}`,
+      'then run:',
+      shellBlock({ command: 'ls' }),
+      editBlock({ file_path: 'b.ts', old_string: 'x', new_string: 'y' }),
+    ].join('\n');
+    expect(parseBlocks(input).map((b) => b.kind)).toEqual([
+      'file',
+      'shell',
+      'edit',
+    ]);
+  });
+
+  it('ignores unknown shell fields', () => {
+    expect(
+      parseBlocks(shellBlock({ command: 'ls', run_in_background: true })),
+    ).toEqual([{ kind: 'shell', command: 'ls', timeout: 120000 }]);
+  });
+
+  it('accepts timeout 600000', () => {
+    expect(parseBlocks(shellBlock({ command: 'ls', timeout: 600000 }))).toEqual(
+      [{ kind: 'shell', command: 'ls', timeout: 600000 }],
+    );
+  });
+
+  it.each([
+    ['not json'],
+    [[]],
+    [{}],
+    [{ command: '' }],
+    [{ command: 'ls', description: 3 }],
+    [{ command: 'ls', timeout: 0 }],
+    [{ command: 'ls', timeout: 600001 }],
+    [{ command: 'ls', timeout: '5' }],
+  ])('rejects invalid shell body %j', (body) => {
+    const blocks = parseBlocks(shellBlock(body));
+    expect(blocks).toHaveLength(1);
+    expect(blocks[0].kind).toBe('shell');
+    expect(blocks[0]).toHaveProperty('error', expect.any(String));
+  });
+
+  it('parseCodeBlocks ignores shell blocks', () => {
+    const input = [
+      `${bt(5)}\n// a.ts\na\n${bt(5)}`,
+      shellBlock({ command: 'ls' }),
+    ].join('\n');
+    expect(parseCodeBlocks(input).map((f) => f.filePath)).toEqual(['a.ts']);
+  });
+});
+
+describe('applyBlocks with shell blocks', () => {
+  let dir: string;
+  beforeEach(async () => {
+    dir = await mkdtemp(path.join(os.tmpdir(), 'codepicker-'));
+  });
+  afterEach(async () => {
+    await rm(dir, { recursive: true, force: true });
+  });
+
+  it('reports shell blocks as errors and writes nothing', async () => {
+    const input = [
+      `${bt(5)}\n// a.ts\na\n${bt(5)}`,
+      shellBlock({ command: 'ls' }),
+    ].join('\n');
+    const result = await applyBlocks(parseBlocks(input), dir);
+    expect(result.errors).toEqual([
+      { block: 2, cause: 'shell blocks are not supported by applyBlocks' },
+    ]);
+    await expect(readFile(path.join(dir, 'a.ts'), 'utf-8')).rejects.toThrow();
+  });
+});

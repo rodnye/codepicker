@@ -61,3 +61,25 @@ To change only part of an existing file, use an edit block instead of rewriting 
 - Larger files, or small changes: use edit blocks
 - Files you received truncated (`// ... (N more lines truncated)`): use only edit blocks, never a full block
 - New files: always a full codepick block
+
+## Shell blocks
+
+To delete, move or rename files, create directories, or query the project, use a shell block instead of rewriting files. The opening tag is `@codepicker-shell` and the body is a single JSON object:
+
+`````@codepicker-shell
+{"command": "git mv src/old.ts src/new.ts", "description": "Rename old.ts to new.ts"}
+`````
+
+- `command`: the shell command to run (bash), from the project root. Use paths relative to the project root
+- `description` (optional): a short explanation of what the command does, shown to the user
+- `timeout` (optional): milliseconds, default `120000`, max `600000`
+- One command per block (chain steps with `&&` if needed); use several blocks for several commands
+- Never use shell blocks to write file contents: use full codepick blocks or edit blocks for that
+- Commands must not be interactive (stdin is closed) and must not leave background processes running (they are killed when the command ends)
+
+### How they run
+
+- All blocks run in document order: files and edits written before a shell block are already on disk when it runs, and edits after it see its effects (e.g. move a file, then edit it at its new path)
+- The user confirms every command before it runs. If the user rejects a command, or it fails (non-zero exit code or timeout), nothing after it is run
+- A non-zero exit code stops everything: end queries that may find nothing with `|| true` (e.g. `grep -rn "foo" src || true`)
+- If you need the output of a query to continue, end your response after the shell block and wait: the user will paste the output back to you
