@@ -2,7 +2,7 @@
 
 ## ¿Qué es el formato Codepick?
 
-Es un formato simple basado en Markdown donde cada archivo se representa como un bloque de código con su ruta en la primera línea. Este formato es fácil de leer para humanos y para LLMs, y permite aplicar cambios de forma estructurada.
+Un bloque de código Markdown por archivo, con la ruta en la primera línea. Ver [Formato Codepick](./concepts/codepick-format).
 
 ## ¿Puedo usar Codepicker con cualquier LLM?
 
@@ -26,11 +26,7 @@ Sí, usando la opción `--remote <url>`. Codepicker clona el repositorio en un d
 
 ## ¿Qué pasa si el LLM devuelve archivos que ya existen?
 
-Codepicker sobrescribirá los archivos existentes. Usa `--dry-run` primero para ver qué archivos se crearían o modificarían.
-
-## ¿Cómo puedo ver qué archivos se van a aplicar sin hacer cambios?
-
-Usa `codepicker apply -c --dry-run`. Mostrará las rutas y el estado (creado, actualizado, omitido).
+Codepicker sobrescribirá los archivos existentes. Para ver antes qué archivos se crearían, actualizarían u omitirían, usa `codepicker apply -c --dry-run`.
 
 ## ¿Codepicker funciona en Windows?
 

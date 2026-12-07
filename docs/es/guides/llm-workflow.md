@@ -9,8 +9,6 @@ Además, copiar y pegar manualmente decenas de archivos es propenso a errores.
 
 ## La Solución: Codepicker
 
-> Puedes revisar este [Ejemplo práctico](../usage-example)
-
 ### Paso 1: Extraer Contexto
 
 Selecciona los archivos relevantes para tu tarea y cópialos al portapapeles:

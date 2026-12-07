@@ -4,43 +4,13 @@ El **Formato Codepick** es una sintaxis estructurada de Markdown diseñada para 
 
 Este formato es el núcleo de cómo Codepicker se comunica con los LLMs, garantizando que el contexto se preserve y se pueda aplicar de vuelta al sistema de archivos sin ambigüedades.
 
-## Ejemplo
-
-::: code-group
-
-````markdown [codepick-output.md]
-```ts
-// src/index.ts
-console.log('Hola');
-```
-
-```json
-// config.json
-{
-  "name": "mi-app"
-}
-```
-````
-
-:::
-
 ## Estructura
 
-Cada archivo se representa como un bloque de código donde:
-
-1. **Etiqueta de apertura**: 3 o más comillas invertidas seguidas de una extensión de lenguaje opcional.
-
-::: code-group
-
-````markdown [codepick-output.md]
-// [!code ++]
-
+````markdown
 ```ts
 // src/index.ts
 console.log('Hola');
 ```
-
-// [!code ++]
 
 ```json
 // config.json
@@ -50,73 +20,12 @@ console.log('Hola');
 ```
 ````
 
-:::
+Cada archivo es un bloque de código con:
 
-2. **Primera línea interna**: `// ruta/del/archivo.ext` (la ruta del sistema de archivos destino).
-
-::: code-group
-
-````markdown [codepick-output.md]
-```ts
-// [!code ++]
-// src/index.ts
-console.log('Hola');
-```
-
-```json
-// [!code ++]
-// config.json
-{
-  "name": "mi-app"
-}
-```
-````
-
-:::
-
-3. **Contenido**: El contenido real del archivo (cualquier texto).
-
-::: code-group
-
-````markdown [codepick-output.md]
-```ts
-// src/index.ts
-// [!code ++]
-console.log('Hola');
-```
-
-```json
-// config.json
-// [!code ++:3]
-{
-  "name": "mi-app"
-}
-```
-````
-
-:::
-
-4. **Etiqueta de cierre**: El mismo número de comillas invertidas que en la apertura.
-
-::: code-group
-
-````markdown [codepick-output.md]
-```ts
-// src/index.ts
-console.log('Hola');
-// [!code ++]
-```
-
-```json
-// config.json
-{
-  "name": "mi-app"
-}
-// [!code ++]
-```
-````
-
-:::
+1. **Apertura**: 3 o más comillas invertidas, seguidas de una extensión de lenguaje opcional (por ejemplo ` ```ts `).
+2. **Ruta**: la primera línea interna, `// ruta/del/archivo.ext`, es la ruta del archivo destino.
+3. **Contenido**: el contenido completo del archivo.
+4. **Cierre**: el mismo número de comillas invertidas que la apertura.
 
 ## Reglas del Formato
 

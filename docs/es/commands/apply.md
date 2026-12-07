@@ -17,17 +17,6 @@ codepicker apply [opciones] [archivo-dump]
 | `-d, --dir <path>` | Directorio base donde escribir los archivos (por defecto el directorio actual). |
 | `--dry-run`        | Previsualiza los cambios sin escribir nada en el disco.                         |
 
-## Flujo de Trabajo Típico
-
-1. **El LLM genera código**: Tu LLM te devuelve una respuesta en formato Codepick.
-2. **Copias la respuesta**: Seleccionas y copias el bloque de código completo de la respuesta del LLM.
-3. **Aplicas los cambios**:
-   ```bash
-   codep apply -c
-   ```
-
-> Puedes hechar un vistazo a este [Ejemplo práctico](../usage-example)
-
 ## Ejemplos Prácticos
 
 ### Aplicar desde el Portapapeles
