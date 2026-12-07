@@ -11,15 +11,40 @@ import {
   ApplyBlocksResult,
   ApplyBlocksOptions,
   ParsedBlock,
+  ParsedShellBlock,
 } from './apply';
+import {
+  runBlocks,
+  RunBlocksResult,
+  RunBlocksOptions,
+  Step,
+  ConfirmAnswer,
+} from './run';
+import { runCommand, CommandResult } from './shell';
+import { formatReport } from './report';
 
-export { pickFiles, applyFiles, parseCodeBlocks, applyBlocks, parseBlocks };
+export {
+  pickFiles,
+  applyFiles,
+  parseCodeBlocks,
+  applyBlocks,
+  parseBlocks,
+  runBlocks,
+  runCommand,
+  formatReport,
+};
 export type {
   PickOptions,
   ApplyResult,
   ApplyBlocksResult,
   ApplyBlocksOptions,
   ParsedBlock,
+  ParsedShellBlock,
+  RunBlocksResult,
+  RunBlocksOptions,
+  Step,
+  ConfirmAnswer,
+  CommandResult,
 };
 
 // if CLI

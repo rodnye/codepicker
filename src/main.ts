@@ -2,7 +2,10 @@ import { Command } from 'commander';
 import { version } from '../package.json';
 import clipboard from 'clipboardy';
 import { pickFiles, PickOptions } from './pick';
-import { applyBlocks, parseBlocks } from './apply';
+import { parseBlocks, ParsedBlock } from './apply';
+import { runBlocks, RunBlocksResult, Step } from './run';
+import { createPromptConfirm, displaySafe } from './confirm';
+import { formatReport } from './report';
 
 export const main = async () => {
   const program = new Command();
@@ -120,7 +123,7 @@ export const main = async () => {
   program
     .command('apply')
     .description(
-      'Read a Markdown file and extract/write its code blocks to disk.',
+      'Read a Markdown file and extract/write its code blocks to disk, running its shell blocks.',
     )
     .argument(
       '[dump-file]',
@@ -128,15 +131,29 @@ export const main = async () => {
     )
     .option(
       '-d, --dir <path>',
-      'Base directory to write files to',
+      'Base directory to write files to and run commands in',
       process.cwd(),
     )
-    .option('-c, --clipboard', 'Read code blocks from clipboard', false)
+    .option(
+      '-c, --clipboard',
+      'Read code blocks from clipboard (and copy the shell report back if a command ran)',
+      false,
+    )
     .option('--dry-run', 'Preview changes without writing to disk', false)
+    .option(
+      '-y, --yes',
+      'Run shell commands without asking for confirmation',
+      false,
+    )
     .action(
       async (
         inputFile: string | undefined,
-        options: { dir: string; dryRun: boolean; clipboard: boolean },
+        options: {
+          dir: string;
+          dryRun: boolean;
+          clipboard: boolean;
+          yes: boolean;
+        },
       ) => {
         try {
           let content: string;
@@ -171,6 +188,12 @@ export const main = async () => {
           console.log(`Found ${blocks.length} block(s) to process:\n`);
 
           for (const block of blocks) {
+            if (block.kind === 'shell') {
+              console.log(
+                `  [SHELL] ${'error' in block ? '(invalid)' : displaySafe(block.command)}`,
+              );
+              continue;
+            }
             let status: string;
             if (block.kind === 'edit') status = '[EDIT]';
             else if (block.isBinary) status = '[SKIP - binary]';
@@ -178,49 +201,44 @@ export const main = async () => {
             console.log(`  ${status} ${block.filePath ?? '(invalid edit)'}`);
           }
 
-          const result = await applyBlocks(blocks, options.dir, {
-            dryRun: options.dryRun,
-          });
+          const hasShell = blocks.some((b) => b.kind === 'shell');
+          if (
+            hasShell &&
+            !options.yes &&
+            !options.dryRun &&
+            !process.stdin.isTTY
+          ) {
+            throw new Error(
+              'Shell blocks need confirmation but stdin is not a terminal. Use -y to run them without asking.',
+            );
+          }
 
-          if (result.errors.length > 0) {
-            console.log(`\nErrors: ${result.errors.length}`);
-            result.errors.forEach((e) =>
+          const result = await runApply(blocks, options);
+
+          if (result.preErrors.length > 0) {
+            console.log(`\nErrors: ${result.preErrors.length}`);
+            result.preErrors.forEach((e) =>
               console.log(`  #${e.block} ${e.path ?? '(no path)'}: ${e.cause}`),
             );
-            console.log('\nNo files were modified.');
-            process.exitCode = 1;
-            return;
-          }
-
-          if (options.dryRun) {
-            console.log('\n[Dry run] All blocks are valid. Would apply:');
-          } else {
-            console.log('\nResults:');
-          }
-          if (result.created.length > 0) {
-            console.log(`  Created: ${result.created.length}`);
-            result.created.forEach((f) => console.log(`    + ${f}`));
-          }
-          if (result.updated.length > 0) {
-            console.log(`  Updated: ${result.updated.length}`);
-            result.updated.forEach((f) => console.log(`    ~ ${f}`));
-          }
-          if (result.skipped.length > 0) {
-            console.log(`  Skipped: ${result.skipped.length}`);
-            result.skipped.forEach((f) =>
-              console.log(`    - ${f.path}: ${f.cause}`),
+            console.log('\nNothing was run. No files were modified.');
+          } else if (!result.ok) {
+            const stopped =
+              result.steps.findIndex((s) =>
+                ['failed', 'rejected', 'interrupted'].includes(s.status),
+              ) + 1;
+            console.log(
+              `\nStopped at step ${stopped} of ${result.steps.length}; later steps were not run.`,
             );
-          }
-          if (result.writeErrors.length > 0) {
-            console.log(`  Failed to write: ${result.writeErrors.length}`);
-            result.writeErrors.forEach((f) =>
-              console.log(`    ! ${f.path}: ${f.cause}`),
-            );
-            process.exitCode = 1;
-          }
-          if (options.dryRun) {
+          } else if (options.dryRun) {
             console.log('\n[Dry run] No files were modified.');
           }
+
+          if (options.clipboard && result.commandsLaunched > 0) {
+            await clipboard.write(formatReport(result));
+            console.log('✔ Report copied to clipboard.');
+          }
+
+          if (!result.ok) process.exitCode = 1;
         } catch (error) {
           console.error(
             '✖ Error:',
@@ -232,4 +250,102 @@ export const main = async () => {
     );
 
   await program.parseAsync(process.argv);
+};
+
+const printFilesStep = (step: Step & { kind: 'files' }, dryRun: boolean) => {
+  const r = step.result;
+  if (step.status === 'not-validated') {
+    console.log(
+      `\n[Dry run] Blocks ${step.blocks.map((b) => `#${b}`).join(', ')} not validated (they depend on an earlier command).`,
+    );
+    return;
+  }
+  if (!r) return;
+
+  if (r.errors.length > 0) {
+    console.log(`\nErrors: ${r.errors.length}`);
+    r.errors.forEach((e) =>
+      console.log(`  #${e.block} ${e.path ?? '(no path)'}: ${e.cause}`),
+    );
+    console.log('No files of this step were modified.');
+    return;
+  }
+
+  console.log(
+    dryRun ? '\n[Dry run] All blocks are valid. Would apply:' : '\nResults:',
+  );
+  if (r.created.length > 0) {
+    console.log(`  Created: ${r.created.length}`);
+    r.created.forEach((f) => console.log(`    + ${f}`));
+  }
+  if (r.updated.length > 0) {
+    console.log(`  Updated: ${r.updated.length}`);
+    r.updated.forEach((f) => console.log(`    ~ ${f}`));
+  }
+  if (r.skipped.length > 0) {
+    console.log(`  Skipped: ${r.skipped.length}`);
+    r.skipped.forEach((f) => console.log(`    - ${f.path}: ${f.cause}`));
+  }
+  if (r.writeErrors.length > 0) {
+    console.log(`  Failed to write: ${r.writeErrors.length}`);
+    r.writeErrors.forEach((f) => console.log(`    ! ${f.path}: ${f.cause}`));
+  }
+};
+
+const printShellStep = (step: Step & { kind: 'shell' }) => {
+  const r = step.result;
+  if (step.status === 'rejected') console.log('✖ Rejected.');
+  else if (step.status === 'dry-run')
+    console.log(
+      `\n[Dry run] Would run (#${step.block}): ${displaySafe(step.command)}`,
+    );
+  else if (step.status === 'interrupted') console.log('\n✖ Interrupted.');
+  else if (r?.spawnError) console.log(`✖ Could not start: ${r.spawnError}`);
+  else if (r?.timedOut) console.log('✖ Timed out.');
+  else if (r && r.exitCode !== 0) console.log(`✖ Exit code ${r.exitCode}.`);
+  else if (r) console.log('✔ Done.');
+};
+
+/**
+ * Run the blocks with interactive confirmation (or -y), live output and
+ * Ctrl+C handling
+ */
+const runApply = async (
+  blocks: ParsedBlock[],
+  options: { dir: string; dryRun: boolean; yes: boolean },
+): Promise<RunBlocksResult> => {
+  const controller = new AbortController();
+  const onSigint = () => controller.abort();
+  process.on('SIGINT', onSigint);
+
+  const prompt = createPromptConfirm(process.stdin, process.stdout);
+  let autoAccept = options.yes;
+
+  try {
+    return await runBlocks(blocks, options.dir, {
+      dryRun: options.dryRun,
+      signal: controller.signal,
+      confirm: async (block, n) => {
+        if (options.yes) return 'all';
+        const answer = await prompt(block, n);
+        if (answer === 'all') autoAccept = true;
+        return answer;
+      },
+      onStepStart: (step) => {
+        if (step.kind === 'shell' && autoAccept && !options.dryRun) {
+          console.log(
+            `\nRunning (#${step.block}): ${displaySafe(step.command)}`,
+          );
+        }
+      },
+      onStepDone: (step) => {
+        if (step.kind === 'files') printFilesStep(step, options.dryRun);
+        else printShellStep(step);
+      },
+      onStdout: (chunk) => process.stdout.write(chunk),
+      onStderr: (chunk) => process.stderr.write(chunk),
+    });
+  } finally {
+    process.off('SIGINT', onSigint);
+  }
 };

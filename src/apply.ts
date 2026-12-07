@@ -28,7 +28,78 @@ export interface InvalidEditBlock {
   error: string;
 }
 
-export type ParsedBlock = ParsedFileBlock | ParsedEditBlock | InvalidEditBlock;
+export const SHELL_BLOCK_TAG = '@codepicker-shell';
+export const DEFAULT_SHELL_TIMEOUT = 120000;
+export const MAX_SHELL_TIMEOUT = 600000;
+
+export interface ParsedShellBlock {
+  kind: 'shell';
+  command: string;
+  description?: string;
+  timeout: number;
+}
+
+export interface InvalidShellBlock {
+  kind: 'shell';
+  error: string;
+}
+
+export type ParsedBlock =
+  | ParsedFileBlock
+  | ParsedEditBlock
+  | InvalidEditBlock
+  | ParsedShellBlock
+  | InvalidShellBlock;
+
+/**
+ * Parse the JSON body of a `@codepicker-shell` block
+ */
+const parseShellBody = (body: string): ParsedShellBlock | InvalidShellBlock => {
+  const fail = (error: string): InvalidShellBlock => ({ kind: 'shell', error });
+
+  let data: unknown;
+  try {
+    data = JSON.parse(body);
+  } catch (error) {
+    return fail(
+      `invalid JSON: ${error instanceof Error ? error.message : String(error)}`,
+    );
+  }
+
+  if (typeof data !== 'object' || data === null || Array.isArray(data)) {
+    return fail('body must be a JSON object');
+  }
+
+  const obj = data as Record<string, unknown>;
+  if (typeof obj.command !== 'string' || obj.command.trim() === '')
+    return fail('command must be a non-empty string');
+  if (obj.description !== undefined && typeof obj.description !== 'string')
+    return fail('description must be a string');
+  if (
+    obj.timeout !== undefined &&
+    (typeof obj.timeout !== 'number' ||
+      !Number.isFinite(obj.timeout) ||
+      obj.timeout <= 0 ||
+      obj.timeout > MAX_SHELL_TIMEOUT)
+  )
+    return fail(
+      `timeout must be a number of milliseconds between 1 and ${MAX_SHELL_TIMEOUT}`,
+    );
+
+  const block: ParsedShellBlock = {
+    kind: 'shell',
+    command: obj.command,
+    timeout: (obj.timeout as number | undefined) ?? DEFAULT_SHELL_TIMEOUT,
+  };
+  if (obj.description !== undefined) block.description = obj.description;
+  return block;
+};
+
+/**
+ * Whether `fullPath` stays inside `resolvedBase` (path traversal protection)
+ */
+export const isInsideBase = (resolvedBase: string, fullPath: string): boolean =>
+  fullPath === resolvedBase || fullPath.startsWith(resolvedBase + path.sep);
 
 /**
  * Parse the JSON body of a `@codepicker-edit` block
@@ -110,6 +181,8 @@ export const parseBlocks = (input: string): ParsedBlock[] => {
 
         if (backtickMatch[2] === EDIT_BLOCK_TAG) {
           blocks.push(parseEditBody(contentLines.join('\n')));
+        } else if (backtickMatch[2] === SHELL_BLOCK_TAG) {
+          blocks.push(parseShellBody(contentLines.join('\n')));
         } else if (contentLines.length > 0) {
           // First line should be file path comment
           // For example: `// src/some/thinghs.java`
@@ -175,10 +248,7 @@ export const applyFiles = async (
     const fullPath = path.resolve(resolvedBase, file.filePath);
 
     // path Traversal Protection
-    if (
-      !fullPath.startsWith(resolvedBase + path.sep) &&
-      fullPath !== resolvedBase
-    ) {
+    if (!isInsideBase(resolvedBase, fullPath)) {
       skipped.push({
         path: file.filePath,
         cause: 'path traversal blocked',
@@ -322,19 +392,26 @@ export const applyBlocks = async (
 
   for (const [index, block] of blocks.entries()) {
     const blockNum = index + 1;
-    const addError = (cause: string, p = block.filePath) =>
-      result.errors.push({ block: blockNum, path: p, cause });
+    const blockPath = block.kind === 'shell' ? undefined : block.filePath;
+    const addError = (cause: string) =>
+      result.errors.push(
+        blockPath === undefined
+          ? { block: blockNum, cause }
+          : { block: blockNum, path: blockPath, cause },
+      );
 
     if ('error' in block) {
       addError(block.error);
       continue;
     }
 
+    if (block.kind === 'shell') {
+      addError('shell blocks are not supported by applyBlocks');
+      continue;
+    }
+
     const fullPath = path.resolve(resolvedBase, block.filePath);
-    if (
-      !fullPath.startsWith(resolvedBase + path.sep) &&
-      fullPath !== resolvedBase
-    ) {
+    if (!isInsideBase(resolvedBase, fullPath)) {
       addError('path traversal blocked');
       continue;
     }
