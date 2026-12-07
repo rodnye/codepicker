@@ -144,8 +144,8 @@ export async function pickFiles(options: PickOptions): Promise<string> {
     if (includeDocs) {
       const docPath = path.join(__dirname, '../CODEPICK_FORMAT.md');
       const docContent = await readFile(docPath, 'utf-8');
-      output += '\n\n---\n\n';
-      output += docContent;
+      output =
+        output.length > 0 ? docContent + '\n\n---\n\n' + output : docContent;
     }
 
     return output.trim();

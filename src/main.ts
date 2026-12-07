@@ -45,7 +45,7 @@ export const main = async () => {
     )
     .option(
       '-D, --include-docs',
-      'Append Codepick format documentation at the end of the output',
+      'Prepend Codepick format documentation at the beginning of the output',
       false,
     )
     .option('--no-gitignore', "Don't use .gitignore rules", true)
