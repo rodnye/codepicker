@@ -13,6 +13,7 @@ import {
 
 export interface PickOptions {
   patterns: string[];
+  paths?: boolean;
   absolute?: boolean;
   lines?: number;
   includeLineNumbers?: boolean;
@@ -32,6 +33,7 @@ export interface PickOptions {
 export async function pickFiles(options: PickOptions): Promise<string> {
   const {
     patterns,
+    paths = false,
     absolute = false,
     lines,
     includeLineNumbers = false,
@@ -121,14 +123,21 @@ export async function pickFiles(options: PickOptions): Promise<string> {
         }
       }
 
-      for (const file of files) {
-        const displayPath = absolute ? path.join(process.cwd(), file) : file;
-        output += await getFileContent(
-          displayPath,
-          lines,
-          includeLineNumbers,
-          process.cwd(),
-        );
+      const displayPaths = files.map((file) =>
+        absolute ? path.join(process.cwd(), file) : file,
+      );
+
+      if (paths) {
+        output += displayPaths.join('\n');
+      } else {
+        for (const displayPath of displayPaths) {
+          output += await getFileContent(
+            displayPath,
+            lines,
+            includeLineNumbers,
+            process.cwd(),
+          );
+        }
       }
     }
 

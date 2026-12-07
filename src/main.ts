@@ -79,6 +79,7 @@ export const main = async () => {
         try {
           const pickOptions: PickOptions = {
             patterns,
+            paths: options.paths,
             absolute: options.absolute,
             lines: options.lines,
             includeLineNumbers: options.includeLineNumbers,
