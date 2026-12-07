@@ -42,7 +42,7 @@ codep "src/**/*.ts"
 codep "src/**/*.ts" -c
 ```
 
-2. Extraer solo archivos con menos de 50 líneas:
+2. Extraer solo las primeras 50 líneas de cada archivo:
 
 ```sh
 codep "src/**/*.js" -l 50
@@ -95,7 +95,7 @@ codep apply -c --dry-run
 1. **Extraer contexto**:
 
 ```sh
-codep "src/**.ts" "src/**.css" -c
+codep "src/**/*.ts" "src/**/*.css" -c
 ```
 
 2. **Pegar en el LLM** y pedir modificaciones, indicando que use el formato Codepick.

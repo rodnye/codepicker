@@ -13,7 +13,7 @@ Sí, cualquier modelo que pueda generar texto en Markdown puede producir salida 
 Usa la opción `-l, --lines` para limitar el número de líneas por archivo. También puedes excluir archivos con patrones glob negativos, por ejemplo:
 
 ```bash
-codepicker "src/**.ts" "!src/**.test.ts"
+codepicker "src/**/*.ts" "!src/**/*.test.ts"
 ```
 
 ## ¿Codepicker respeta .gitignore?
@@ -26,7 +26,7 @@ Sí, usando la opción `--remote <url>`. Codepicker clona el repositorio en un d
 
 ## ¿Qué pasa si el LLM devuelve archivos que ya existen?
 
-Codepicker sobrescribirá los archivos existentes. Si quieres evitar sobrescrituras, usa `--dry-run` primero para ver qué archivos se modificarían.
+Codepicker sobrescribirá los archivos existentes. Usa `--dry-run` primero para ver qué archivos se crearían o modificarían.
 
 ## ¿Cómo puedo ver qué archivos se van a aplicar sin hacer cambios?
 
@@ -34,7 +34,7 @@ Usa `codepicker apply -c --dry-run`. Mostrará las rutas y el estado (creado, ac
 
 ## ¿Codepicker funciona en Windows?
 
-Sí, Codepicker está probado en Windows, macOS y Linux.
+Está pensado para funcionar en Windows, macOS y Linux, aunque las pruebas automáticas solo se ejecutan en Linux.
 
 ## ¿Dónde puedo obtener ayuda adicional?
 

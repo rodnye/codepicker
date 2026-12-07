@@ -47,4 +47,4 @@ codep apply -c
 
 1. **Sé específico con los patrones**: No extraigas todo el proyecto si solo necesitas modificar un módulo específico. Esto ahorra tokens y reduce la confusión del LLM.
 2. **Usa `--dry-run`**: Si no estás seguro de los cambios que el LLM propone, usa `codep apply -c --dry-run` para ver qué archivos se verían afectados antes de aplicarlos.
-3. **Respeta el `.gitignore`**: Por defecto, Codepicker ignora `node_modules`, `.git`, etc. No uses `--no-gitignore` a menos que sea estrictamente necesario, para evitar saturar el contexto del LLM con archivos irrelevantes.
+3. **No desactives los filtros sin motivo**: Por defecto, Codepicker respeta `.gitignore` y excluye `node_modules`, `.git`, etc. Evita `--no-gitignore` y `--no-default-patterns` salvo que lo necesites, para no saturar el contexto del LLM con archivos irrelevantes.

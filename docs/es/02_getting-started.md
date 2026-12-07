@@ -4,7 +4,7 @@ Instalar y configurar Codepicker es extremadamente sencillo. Sigue estos pasos p
 
 ## Requisitos Previos
 
-- [Node.js](https://nodejs.org/) versión 18 o superior.
+- [Node.js](https://nodejs.org/) versión 22.12 o superior.
 - Un gestor de paquetes como `npm`, `yarn` o `pnpm`.
 
 ## Instalación
@@ -55,7 +55,7 @@ codep --version
 Vamos a extraer el contexto de algunos archivos TypeScript de tu proyecto y copiarlo al portapapeles:
 
 ```sh
-codep -c "src/**.ts"
+codep -c "src/**/*.ts"
 ```
 
 Esto buscará todos los archivos `.ts` en la carpeta `src`, los convertirá al formato Codepick y los copiará a tu portapapeles. Ahora solo tienes que pegarlos en tu LLM favorito y empezar a trabajar.
