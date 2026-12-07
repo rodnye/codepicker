@@ -13,7 +13,8 @@ El comando `pick` (que es el comando por defecto) extrae el contenido de tus arc
 codepicker pick [opciones] [patrones...]
 ```
 
-:::note Comando por Defecto
+:::tip Comando por Defecto
+
 El subcomando `pick` es opcional. Puedes simplemente usar:
 
 ```bash
@@ -24,21 +25,21 @@ codepicker [opciones] [patrones...]
 
 ## Opciones Disponibles
 
-| Opción                       | Descripción                                                                                                                                              |
-| ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `[patrones...]`              | [Patrones glob](https://github.com/micromatch/picomatch#globbing-features) para buscar archivos. Si se omiten, solo se imprime la documentación de `-D`. |
-| `-c, --clipboard`            | Copia la salida directamente al portapapeles.                                                                                                            |
-| `-D, --include-docs`         | Añade la documentación del formato Codepick al final (útil para LLMs).                                                                                   |
-| `-a, --absolute`             | Usa rutas absolutas en lugar de relativas.                                                                                                               |
-| `-l, --lines <n>`            | Limita el número de líneas por archivo.                                                                                                                  |
-| `--paths`                    | Muestra solo las rutas de los archivos, sin contenido.                                                                                                   |
-| `--include-line-numbers`     | Añade números de línea al inicio de cada línea.                                                                                                          |
-| `--no-gitignore`             | Ignora las reglas de `.gitignore`.                                                                                                                       |
-| `--no-codeignore`            | Ignora las reglas de `.codeignore`.                                                                                                                      |
-| `--no-dot-ignore`            | Ignora las reglas de `.ignore`.                                                                                                                          |
-| `--no-default-patterns`      | Ignora los patrones por defecto (node_modules, .git, etc.).                                                                                              |
-| `--remote <url>`             | Lee código desde un repositorio remoto.                                                                                                                  |
-| `--remote-branch <checkout>` | Especifica una rama, tag o commit del repositorio remoto.                                                                                                |
+| Opción                     | Descripción                                                                                                                                              |
+| -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `[patrones...]`            | [Patrones glob](https://github.com/micromatch/picomatch#globbing-features) para buscar archivos. Si se omiten, solo se imprime la documentación de `-D`. |
+| `-c, --clipboard`          | Copia la salida directamente al portapapeles.                                                                                                            |
+| `-D, --include-docs`       | Añade la documentación del formato Codepick al final (útil para LLMs).                                                                                   |
+| `-a, --absolute`           | Usa rutas absolutas en lugar de relativas.                                                                                                               |
+| `-l, --lines <n>`          | Limita el número de líneas por archivo.                                                                                                                  |
+| `--paths`                  | Muestra solo las rutas de los archivos, sin contenido.                                                                                                   |
+| `--include-line-numbers`   | Añade números de línea al inicio de cada línea.                                                                                                          |
+| `--no-gitignore`           | Ignora las reglas de `.gitignore`.                                                                                                                       |
+| `--no-codeignore`          | Ignora las reglas de `.codeignore`.                                                                                                                      |
+| `--no-dot-ignore`          | Ignora las reglas de `.ignore`.                                                                                                                          |
+| `--no-default-patterns`    | Ignora los patrones por defecto (node_modules, .git, etc.).                                                                                              |
+| `--remote <url>`           | Lee código desde un repositorio remoto.                                                                                                                  |
+| `--remote-branch <branch>` | Especifica una rama, tag o commit del repositorio remoto.                                                                                                |
 
 ## Ejemplos Prácticos
 

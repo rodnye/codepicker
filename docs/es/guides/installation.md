@@ -1,48 +1,6 @@
 # Más opciones de Instalación
 
-## Requisitos previos
-
-- [Node.js](https://nodejs.org) versión 22.12 o superior.
-- npm, yarn o pnpm.
-
-## Instalación global (recomendada)
-
-::: code-group
-
-```sh [npm]
-$ npm install -g codepicker-tool
-```
-
-```sh [pnpm]
-$ pnpm add -g codepicker-tool
-```
-
-```sh [yarn]
-# Para Yarn >=2.x no existe este comando, por favor revisar uso directo con `yarn dlx` más adelante
-$ yarn global add codepicker-tool
-```
-
-```sh [bun]
-$ bun add -g codepicker-tool
-```
-
-```sh [deno]
-$ deno install -g codepicker-tool
-```
-
-:::
-
-Después de la instalación, verifica que todo funciona:
-
-```sh
-$ codepicker --version
-```
-
-También puedes usar el alias `codep`:
-
-```bash
-$ codep --version
-```
+La instalación global y los requisitos están en [Primeros Pasos](../02_getting-started). Aquí tienes el resto de opciones.
 
 ## Actualización
 

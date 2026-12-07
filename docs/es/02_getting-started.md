@@ -5,7 +5,7 @@ Instalar y configurar Codepicker es extremadamente sencillo. Sigue estos pasos p
 ## Requisitos Previos
 
 - [Node.js](https://nodejs.org/) versión 22.12 o superior.
-- Un gestor de paquetes como `npm`, `yarn` o `pnpm`.
+- Un gestor de paquetes como `npm`, `pnpm`, `yarn`, `bun` o `deno`.
 
 ## Instalación
 
@@ -22,7 +22,7 @@ $ pnpm add -g codepicker-tool
 ```
 
 ```sh [yarn]
-# Para Yarn >=2.x no existe este comando, por favor revisar uso directo con `yarn dlx` más adelante
+# Yarn >=2.x no tiene instalación global: usa `yarn dlx` (ver Más opciones de instalación)
 yarn global add codepicker-tool
 ```
 
@@ -66,3 +66,4 @@ Esto buscará todos los archivos `.ts` en la carpeta `src`, los convertirá al f
 - Aprende a usar el comando [Pick](./commands/pick) en detalle.
 - Descubre cómo aplicar los cambios con [Apply](./commands/apply).
 - Entiende el [Formato Codepick](./concepts/codepick-format).
+- Otras formas de instalarlo (local, sin instalar, actualizar): [Más opciones de instalación](./guides/installation).
