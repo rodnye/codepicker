@@ -49,8 +49,8 @@ export const parseCodeBlocks = (input: string): ParsedFile[] => {
 
             if (content.indexOf('\n') === 0) content = content.slice(1);
 
-            // it's a binary file marker? I known't
-            const isBinary = content.includes('\n// [BINARY FILE]');
+            // binary placeholder written by `pick` instead of the real bytes
+            const isBinary = content.trimStart().startsWith('// [BINARY FILE]');
 
             files.push({ filePath, content, isBinary });
           }
