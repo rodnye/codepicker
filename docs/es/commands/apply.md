@@ -4,7 +4,7 @@ El comando `apply` toma un documento Markdown (o el contenido del portapapeles) 
 
 ## Sintaxis Básica
 
-```bash
+```sh
 codepicker apply [opciones] [archivo-dump]
 ```
 
@@ -21,7 +21,7 @@ codepicker apply [opciones] [archivo-dump]
 
 ### Aplicar desde el Portapapeles
 
-```bash
+```sh
 codep apply -c
 ```
 
@@ -29,7 +29,7 @@ codep apply -c
 
 Si guardaste la respuesta del LLM en un archivo:
 
-```bash
+```sh
 codep apply response.md
 ```
 
@@ -37,7 +37,7 @@ codep apply response.md
 
 Antes de sobrescribir archivos, puedes ver qué archivos se crearán o actualizarán:
 
-```bash
+```sh
 codep apply -c --dry-run
 ```
 
@@ -45,7 +45,7 @@ codep apply -c --dry-run
 
 Útil si quieres aplicar los cambios en otra copia del proyecto o en un directorio de pruebas:
 
-```bash
+```sh
 codep apply -c -d ./test-environment
 ```
 

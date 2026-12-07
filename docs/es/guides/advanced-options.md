@@ -1,16 +1,16 @@
 # Opciones Avanzadas
 
-Codepicker ofrece una variedad de opciones avanzadas para adaptar su comportamiento a las necesidades específicas de tu proyecto y tu flujo de trabajo.
+Patrones glob, filtros de archivos, repositorios remotos, backups e integración con el editor.
 
 ## Patrones Glob
 
 Codepicker utiliza [fast-glob](https://github.com/mrmlnc/fast-glob) para la búsqueda de archivos. Puedes usar patrones avanzados:
 
-```bash
+```sh
 # Múltiples extensiones
 codep "src/**/*.{ts,tsx,astro}"
 
-# Excluir directorios
+# Excluir archivos
 codep "src/**/*.ts" "!src/**/*.test.ts"
 
 # Archivos en la raíz
@@ -34,7 +34,7 @@ Puedes desactivar cada uno con `--no-gitignore`, `--no-codeignore`, `--no-dot-ig
 
 ```sh
 # Ignorar .gitignore (útil para extraer archivos de build)
-$ codep "dist/**/*.js" --no-gitignore
+codep "dist/**/*.js" --no-gitignore
 ```
 
 ## Repositorios Remotos
@@ -45,7 +45,7 @@ No necesitas clonar un repositorio tú mismo para extraer su código. Con `--rem
 codep "src/**/*.ts" --remote https://github.com/rodnye/wa-catalog --remote-branch main
 ```
 
-Esto es extremadamente útil para:
+Útil para:
 
 - Analizar proyectos de código abierto.
 - Dar contexto a un LLM sobre una librería externa.

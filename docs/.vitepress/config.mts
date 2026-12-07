@@ -50,7 +50,7 @@ export default defineConfig({
               link: '/es/guides/llm-workflow',
             },
             {
-              text: 'Scripting e instalación',
+              text: 'Más opciones de instalación',
               link: '/es/guides/installation',
             },
           ],
