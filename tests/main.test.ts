@@ -160,4 +160,26 @@ describe('CLI Integration', () => {
 
     mockError.mockRestore();
   });
+
+  it('prints only file paths with --paths', async () => {
+    vi.mocked(glob).mockResolvedValue(['src/a.ts', 'src/utils/b.ts']);
+    const mockLog = vi.spyOn(console, 'log').mockImplementation(() => {});
+
+    process.argv = [
+      'node',
+      'codepicker',
+      'src/**/*.ts',
+      '--paths',
+      '--no-gitignore',
+      '--no-dot-ignore',
+      '--no-codeignore',
+    ];
+    await main();
+
+    expect(process.exitCode).toBe(0);
+    expect(mockLog).toHaveBeenCalledWith('src/a.ts\nsrc/utils/b.ts');
+    expect(readFile).not.toHaveBeenCalled();
+
+    mockLog.mockRestore();
+  });
 });
