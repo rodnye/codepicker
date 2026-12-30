@@ -4,7 +4,7 @@
 
 Codepick format is a structured Markdown syntax for embedding file contents with their paths. Each file is represented as a code block where:
 
-1. **Opening tag**: 5+ backticks (`) followed by an optional language extension
+1. **Opening tag**: 5 or more backticks (`) followed by an optional language extension
 2. **First line inside**: `// file/path.ext` (the target filesystem path)
 3. **Content**: The actual file contents (any text)
 4. **Closing tag**: Same number of backticks as opening
