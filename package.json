@@ -26,6 +26,7 @@
     "dist/**/*.js",
     "dist/**/*.d.ts",
     "bin/*",
+    "assets/web.html",
     "CODEPICK_FORMAT.md",
     "CODEPICK_HARDNESS.md"
   ],

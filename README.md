@@ -132,6 +132,15 @@ It runs until `Ctrl+C` or `Ctrl+D`.
 | `-d, --dir <path>` | Target directory (default current)    |
 | `-y, --yes`        | Run shell blocks without confirmation |
 
+#### Remote server (no clipboard)
+
+```bash
+ssh -L 4321:localhost:4321 user@your-server
+codepicker agent --web
+```
+
+Open the printed URL on your computer: copy the harness, paste each response and copy the report back. Use `--port <number>` to change the port. The page listens only on `127.0.0.1` and needs the token in the URL, so don't share that URL.
+
 > [!warning]
 > With `-y`, any command you copy inside a `@codepicker-shell` block runs immediately.
 
