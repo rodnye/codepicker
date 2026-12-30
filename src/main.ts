@@ -7,6 +7,7 @@ import { runBlocks, RunBlocksResult, Step } from './run';
 import { createPromptConfirm, displaySafe } from './confirm';
 import { formatReport } from './report';
 import { runAgent } from './agent';
+import { runWebAgent, DEFAULT_WEB_PORT } from './web';
 
 export const main = async () => {
   const program = new Command();
@@ -229,26 +230,47 @@ export const main = async () => {
       'Run shell commands without asking for confirmation',
       false,
     )
-    .action(async (options: { dir: string; yes: boolean }) => {
-      try {
-        await runAgent({
-          yes: options.yes,
-          execute: async (blocks, input) => {
-            printBlocks(blocks);
-            const run = { dir: options.dir, yes: options.yes, dryRun: false };
-            const result = await runApply(blocks, run, input);
-            printOutcome(result, false);
-            return result;
-          },
-        });
-      } catch (error) {
-        console.error(
-          '✖ Error:',
-          error instanceof Error ? error.message : String(error),
-        );
-        process.exitCode = 1;
-      }
-    });
+    .option(
+      '--web',
+      'Bridge through a local web page instead of the clipboard',
+      false,
+    )
+    .option('--port <number>', 'Port for --web', String(DEFAULT_WEB_PORT))
+    .action(
+      async (options: {
+        dir: string;
+        yes: boolean;
+        web: boolean;
+        port: string;
+      }) => {
+        try {
+          if (options.web) {
+            const port = Number(options.port);
+            if (!Number.isInteger(port) || port < 1 || port > 65535) {
+              throw new Error(`Invalid port: ${options.port}`);
+            }
+            await runWebAgent({ dir: options.dir, yes: options.yes, port });
+            return;
+          }
+          await runAgent({
+            yes: options.yes,
+            execute: async (blocks, input) => {
+              printBlocks(blocks);
+              const run = { dir: options.dir, yes: options.yes, dryRun: false };
+              const result = await runApply(blocks, run, input);
+              printOutcome(result, false);
+              return result;
+            },
+          });
+        } catch (error) {
+          console.error(
+            '✖ Error:',
+            error instanceof Error ? error.message : String(error),
+          );
+          process.exitCode = 1;
+        }
+      },
+    );
 
   await program.parseAsync(process.argv);
 };

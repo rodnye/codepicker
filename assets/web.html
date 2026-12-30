@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Codepicker agent</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+      }
+      body {
+        font-family: system-ui, sans-serif;
+        max-width: 50rem;
+        margin: 2rem auto;
+        padding: 0 1rem;
+      }
+      textarea,
+      pre {
+        box-sizing: border-box;
+        width: 100%;
+        font-family: monospace;
+      }
+      pre {
+        max-height: 20rem;
+        overflow: auto;
+        white-space: pre-wrap;
+        border: 1px solid gray;
+        padding: 0.5rem;
+      }
+      button {
+        padding: 0.5rem 1rem;
+        margin: 0.25rem 0.25rem 0.25rem 0;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Codepicker agent</h1>
+    <p id="status">Connecting...</p>
+
+    <h2>1. Start the chat</h2>
+    <button id="copyHarness">Copy harness</button>
+
+    <h2>2. Paste the AI response</h2>
+    <textarea
+      id="response"
+      rows="8"
+      placeholder="Paste here: it runs automatically"
+    ></textarea>
+    <button id="apply">Apply</button>
+
+    <div id="confirm" hidden>
+      <h2>Run this command?</h2>
+      <p id="description"></p>
+      <pre id="command"></pre>
+      <button data-answer="yes">Yes</button>
+      <button data-answer="no">No</button>
+      <button data-answer="all">All</button>
+    </div>
+
+    <h2>Output</h2>
+    <pre id="log"></pre>
+    <button id="stop">Stop run</button>
+
+    <h2>3. Send it back</h2>
+    <button id="copyReport" disabled>Copy report</button>
+    <pre id="report"></pre>
+
+    <script nonce="__NONCE__">
+      const $ = (id) => document.getElementById(id);
+      const token = location.hash.slice(1);
+      let harness = '';
+      let state = {};
+      let notice = '';
+
+      const api = async (path, options = {}) => {
+        const res = await fetch('/api/' + path, {
+          ...options,
+          headers: { 'X-Token': token },
+        });
+        const body = await res.json();
+        if (!res.ok) throw new Error(body.error);
+        return body;
+      };
+
+      const say = (text) => {
+        notice = text;
+        $('status').textContent = text;
+      };
+
+      const copy = async (text, what) => {
+        try {
+          await navigator.clipboard.writeText(text);
+          say(what + ' copied. Paste it into the chat.');
+        } catch {
+          say('Could not copy: select the text below and copy it manually.');
+          $('report').textContent = text;
+        }
+      };
+
+      const submit = async () => {
+        const body = $('response').value;
+        if (!body.trim()) return;
+        try {
+          await api('apply', { method: 'POST', body });
+          $('response').value = '';
+          say('Running...');
+        } catch (error) {
+          say(error.message);
+        }
+      };
+
+      const refresh = async () => {
+        try {
+          const next = await api('state');
+          if (state.running && !next.running) notice = 'Done. Copy the report.';
+          state = next;
+          $('status').textContent = next.pending
+            ? 'Waiting for your confirmation.'
+            : next.running
+              ? 'Running...'
+              : notice || 'Ready.';
+          $('confirm').hidden = !next.pending;
+          if (next.pending) {
+            $('command').textContent = next.pending.command;
+            $('description').textContent = next.pending.description || '';
+          }
+          $('log').textContent = next.log;
+          $('report').textContent = next.report;
+          $('copyReport').disabled = !next.report;
+          $('stop').disabled = !next.running;
+        } catch (error) {
+          $('status').textContent = 'Disconnected: ' + error.message;
+        }
+        setTimeout(refresh, 700);
+      };
+
+      $('copyHarness').onclick = () => copy(harness, 'Harness');
+      $('copyReport').onclick = () => copy(state.report, 'Report');
+      $('apply').onclick = submit;
+      $('response').onpaste = () => setTimeout(submit, 0);
+      $('stop').onclick = () => api('stop', { method: 'POST' });
+      for (const button of document.querySelectorAll('[data-answer]')) {
+        button.onclick = () => {
+          $('confirm').hidden = true;
+          api('confirm', {
+            method: 'POST',
+            body: JSON.stringify({
+              id: state.pending.id,
+              answer: button.dataset.answer,
+            }),
+          }).catch((error) => say(error.message));
+        };
+      }
+
+      api('harness')
+        .then((body) => {
+          harness = body.harness;
+        })
+        .catch((error) => say(error.message));
+      refresh();
+    </script>
+  </body>
+</html>
