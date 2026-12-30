@@ -34,11 +34,6 @@ export const main = async () => {
       false,
     )
     .option(
-      '-l, --lines <number>',
-      'Limit the number of lines per file',
-      parseInt,
-    )
-    .option(
       '--include-line-numbers',
       'Prefix lines with their line numbers',
       false,
@@ -68,7 +63,6 @@ export const main = async () => {
           paths?: boolean; // --paths
           absolute?: boolean; // -a, --absolute
           clipboard?: boolean; // -c, --clipboard
-          lines?: number; // -l, --lines
           includeDocs?: boolean; // -D, --include-docs
           includeLineNumbers?: boolean; // --include-line-numbers
           gitignore?: boolean; // --no-gitignore
@@ -84,7 +78,6 @@ export const main = async () => {
             patterns,
             paths: options.paths,
             absolute: options.absolute,
-            lines: options.lines,
             includeLineNumbers: options.includeLineNumbers,
             includeDocs: options.includeDocs,
             gitignore: options.gitignore,

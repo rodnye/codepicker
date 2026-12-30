@@ -15,7 +15,6 @@ export interface PickOptions {
   patterns: string[];
   paths?: boolean;
   absolute?: boolean;
-  lines?: number;
   includeLineNumbers?: boolean;
   includeDocs?: boolean;
   gitignore?: boolean;
@@ -35,7 +34,6 @@ export async function pickFiles(options: PickOptions): Promise<string> {
     patterns,
     paths = false,
     absolute = false,
-    lines,
     includeLineNumbers = false,
     includeDocs = false,
     gitignore = true,
@@ -133,7 +131,6 @@ export async function pickFiles(options: PickOptions): Promise<string> {
         for (const displayPath of displayPaths) {
           output += await getFileContent(
             displayPath,
-            lines,
             includeLineNumbers,
             process.cwd(),
           );
@@ -164,7 +161,6 @@ export async function pickFiles(options: PickOptions): Promise<string> {
  */
 export async function getFileContent(
   filePath: string,
-  maxLines?: number,
   showLineNumbers?: boolean,
   cwd?: string,
 ): Promise<string> {
@@ -189,23 +185,16 @@ export async function getFileContent(
     }
 
     const content = fileBuffer.toString('utf-8');
-    const lines = content.split('\n');
 
-    const linesToShow = maxLines ? lines.slice(0, maxLines) : lines;
-    let contentToShow = linesToShow.join('\n');
+    let contentToShow = content;
 
     if (showLineNumbers) {
-      contentToShow = addLineNumbers(linesToShow.join('\n'), 1);
+      contentToShow = addLineNumbers(content, 1);
     }
 
     const extension = path.extname(filePath).replace('.', '');
     const maxBackticks = findMaxConsecutiveBackticks(content);
     const wrapper = '`'.repeat(Math.max(5, maxBackticks + 1));
-
-    const truncation =
-      maxLines && lines.length > maxLines
-        ? `\n// ... (${lines.length - maxLines} more lines truncated)`
-        : '';
 
     return (
       wrapper +
@@ -213,7 +202,6 @@ export async function getFileContent(
       '\n' +
       `// ${filePath}\n\n` +
       contentToShow +
-      truncation +
       '\n' +
       wrapper +
       '\n\n'

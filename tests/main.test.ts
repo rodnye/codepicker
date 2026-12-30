@@ -91,25 +91,13 @@ describe('getFileContent', () => {
     expect(result).toContain('line2');
   });
 
-  it('respects maxLines parameter', async () => {
-    const content = 'line1\nline2\nline3';
-    vi.mocked(readFile).mockResolvedValue(Buffer.from(content));
-    vi.mocked(isBinaryFile).mockReturnValue(false);
-
-    const result = await getFileContent('test.txt', 2);
-    expect(result).toContain('line1');
-    expect(result).toContain('line2');
-    expect(result).not.toContain('line3');
-    expect(result).toContain('1 more lines truncated');
-  });
-
   it('adds line numbers when requested', async () => {
     const content = 'line1\nline2';
     vi.mocked(readFile).mockResolvedValue(Buffer.from(content));
     vi.mocked(isBinaryFile).mockReturnValue(false);
     vi.mocked(addLineNumbers).mockReturnValue('1 | line1\n2 | line2');
 
-    const result = await getFileContent('test.txt', undefined, true);
+    const result = await getFileContent('test.txt', true);
     expect(result).toContain('1 | line1');
     expect(result).toContain('2 | line2');
   });
