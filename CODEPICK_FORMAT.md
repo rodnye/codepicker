@@ -59,7 +59,6 @@ To change only part of an existing file, use an edit block instead of rewriting 
 
 - Files up to ~300 lines: prefer a full codepick block
 - Larger files, or small changes: use edit blocks
-- Files you received truncated (`// ... (N more lines truncated)`): use only edit blocks, never a full block
 - New files: always a full codepick block
 
 ## Shell blocks

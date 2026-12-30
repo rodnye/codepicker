@@ -41,7 +41,7 @@ Even with IDE agents, you're often locked into their workflow.
 - **Reverse workflow** → `apply` turns Markdown back into files
 - **Noise-tolerant parsing** → ignores explanations, keeps only code
 - **Smart Markdown wrapping** → prevents broken code blocks
-- **Precision controls** → limit lines, add numbers, absolute paths (only for context)
+- **Precision controls** → add line numbers, absolute paths (only for context)
 - **Documentation mode (`-D`)** → helps LLMs follow the codepick format correctly
 - **Binary-safe** → avoids dumping unreadable content
 - **.gitignore aware** → respects your repo by default
@@ -84,7 +84,6 @@ codepicker pick [options] <patterns...>
 | `-c, --clipboard`            | Copy output to clipboard                                                                         |
 | `-D, --include-docs`         | Append 'What is Codepick Format?' documentation                                                  |
 | `-a, --absolute`             | Use absolute paths                                                                               |
-| `-l, --lines <n>`            | Limit lines per file                                                                             |
 | `-p, --paths`                | Output only file paths                                                                           |
 | `-V, --version`              | Show version                                                                                     |
 | `-h, --help`                 | Help                                                                                             |
@@ -176,12 +175,6 @@ codepicker apply backup.md
 ```
 
 ## Useful Patterns
-
-### Limit output
-
-```bash
-codepicker "src/**.ts" -l 5
-```
 
 ### Listing Paths Only
 

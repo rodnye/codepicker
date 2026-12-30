@@ -26,7 +26,6 @@ codepicker [opciones] [patrones...]
 | `-c, --clipboard`          | Copia la salida directamente al portapapeles.                                                                                                            |
 | `-D, --include-docs`       | Añade la documentación del formato Codepick al final (útil para LLMs).                                                                                   |
 | `-a, --absolute`           | Usa rutas absolutas en lugar de relativas.                                                                                                               |
-| `-l, --lines <n>`          | Limita el número de líneas por archivo.                                                                                                                  |
 | `--paths`                  | Muestra solo las rutas de los archivos, sin contenido.                                                                                                   |
 | `--include-line-numbers`   | Añade números de línea al inicio de cada línea.                                                                                                          |
 | `--no-gitignore`           | No aplica las reglas de `.gitignore`.                                                                                                                    |
@@ -60,14 +59,6 @@ codep -cD "src/services/**/*.ts"
 
 ```sh
 codep "src/**/*.ts" --paths -a
-```
-
-### Limitar Líneas
-
-Para archivos muy grandes donde solo necesitas ver la estructura:
-
-```sh
-codep "src/**/*.ts" -l 50
 ```
 
 ### Repositorios Remotos
