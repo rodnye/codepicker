@@ -115,6 +115,26 @@ codepicker apply [options] [dump-file]
 
 Besides full-file blocks and `@codepicker-edit` blocks, `apply` runs `@codepicker-shell` blocks (delete, move, query...) in document order, asking for confirmation before each command unless `-y` is given. With `-c`, if any command ran, a report with the command outputs is copied back to the clipboard so you can paste it to the LLM. See [CODEPICK_FORMAT.md](./CODEPICK_FORMAT.md).
 
+### Agent (powerful clipboard API)
+
+```bash
+codepicker agent [options]
+```
+
+1. The agent harness is copied to your clipboard. Paste it into any AI chat and write your request at the end.
+2. Click the chat's copy response button. The agent detects it and applies it.
+3. The report is copied back to your clipboard. Paste it into the chat and repeat.
+
+It runs until `Ctrl+C` or `Ctrl+D`.
+
+| Option             | Description                           |
+| ------------------ | ------------------------------------- |
+| `-d, --dir <path>` | Target directory (default current)    |
+| `-y, --yes`        | Run shell blocks without confirmation |
+
+> [!warning]
+> With `-y`, any command you copy inside a `@codepicker-shell` block runs immediately.
+
 ## Typical Workflow
 
 ### 1. Extract context

@@ -26,7 +26,8 @@
     "dist/**/*.js",
     "dist/**/*.d.ts",
     "bin/*",
-    "CODEPICK_FORMAT.md"
+    "CODEPICK_FORMAT.md",
+    "CODEPICK_HARDNESS.md"
   ],
   "exports": {
     ".": {
