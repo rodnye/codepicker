@@ -67,7 +67,7 @@ codep apply backup.md
 
 - `apply` crea y sobrescribe archivos, pero **no borra** los que hayas creado después del backup.
 - Los archivos binarios no se guardan: en el backup solo queda un marcador y `apply` los omite.
-- No uses `-l` ni `--include-line-numbers` al hacer el backup: el contenido guardado ya no sería el original.
+- No uses `--include-line-numbers` al hacer el backup: el contenido guardado ya no sería el original.
 
 :::
 

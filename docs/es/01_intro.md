@@ -10,7 +10,7 @@
 - **Portapapeles**: `-c` copia la salida (o lee la respuesta) sin pasar por archivos.
 - **Tolerante al ruido**: `apply` ignora el texto que el LLM escriba fuera de los bloques de código.
 - **Bloques que no se rompen**: el número de comillas invertidas se ajusta si el archivo ya contiene bloques de código.
-- **Control de la salida**: limita líneas (`-l`), añade números de línea o usa rutas absolutas.
+- **Control de la salida**: añade números de línea o usa rutas absolutas.
 - **Documentación del formato (`-D`)**: añade las reglas del formato Codepick para que el LLM responda en él.
 - **Binarios**: se reemplazan por un marcador con su tamaño en lugar de volcar bytes ilegibles.
 - **Respeta `.gitignore`** (y `.codeignore`, `.ignore`) por defecto.

@@ -10,7 +10,7 @@ Sí, cualquier modelo que pueda generar texto en Markdown puede producir salida 
 
 ## ¿Cómo evito que se incluyan archivos grandes?
 
-Usa la opción `-l, --lines` para limitar el número de líneas por archivo. También puedes excluir archivos con patrones glob negativos, por ejemplo:
+Puedes excluir archivos con patrones glob negativos, por ejemplo:
 
 ```sh
 codepicker "src/**/*.ts" "!src/**/*.test.ts"
