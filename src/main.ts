@@ -198,7 +198,10 @@ export const main = async () => {
 
           printOutcome(result, options.dryRun);
 
-          if (options.clipboard && result.commandsLaunched > 0) {
+          const hasOutput =
+            result.commandsLaunched > 0 ||
+            result.steps.some((s) => s.kind === 'skill');
+          if (options.clipboard && hasOutput) {
             await clipboard.write(formatReport(result));
             console.log('✔ Report copied to clipboard.');
           }
@@ -253,6 +256,7 @@ export const main = async () => {
             return;
           }
           await runAgent({
+            dir: options.dir,
             yes: options.yes,
             execute: async (blocks, input) => {
               printBlocks(blocks);
@@ -282,6 +286,12 @@ const printBlocks = (blocks: ParsedBlock[]) => {
     if (block.kind === 'shell') {
       console.log(
         `  [SHELL] ${'error' in block ? '(invalid)' : displaySafe(block.command)}`,
+      );
+      continue;
+    }
+    if (block.kind === 'skill') {
+      console.log(
+        `  [SKILL] ${'error' in block ? '(invalid)' : displaySafe(block.name)}`,
       );
       continue;
     }
@@ -367,6 +377,12 @@ const printShellStep = (step: Step & { kind: 'shell' }) => {
   else if (r) console.log('✔ Done.');
 };
 
+const printSkillStep = (step: Step & { kind: 'skill' }) => {
+  if (step.status === 'done')
+    console.log(`\n✔ Skill read: ${displaySafe(step.name)}`);
+  else if (step.error) console.log(`\n✖ ${displaySafe(step.error)}`);
+};
+
 /**
  * Run the blocks with interactive confirmation (or -y), live output and
  * Ctrl+C handling
@@ -402,6 +418,7 @@ const runApply = async (
       },
       onStepDone: (step) => {
         if (step.kind === 'files') printFilesStep(step, options.dryRun);
+        else if (step.kind === 'skill') printSkillStep(step);
         else printShellStep(step);
       },
       onStdout: (chunk) => process.stdout.write(chunk),

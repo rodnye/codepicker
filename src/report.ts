@@ -1,6 +1,6 @@
 import path from 'path';
 import { findMaxConsecutiveBackticks } from './pick';
-import { FilesStep, RunBlocksResult, ShellStep } from './run';
+import { FilesStep, RunBlocksResult, ShellStep, SkillStep } from './run';
 import { OUTPUT_LIMIT } from './shell';
 
 export const REPORT_OUTPUT_LIMIT = OUTPUT_LIMIT;
@@ -50,6 +50,17 @@ const shellSection = (step: ShellStep): string[] => {
   if (r.stdout) lines.push(...fenced('stdout', r.stdout, r.stdoutOmitted));
   if (r.stderr) lines.push(...fenced('stderr', r.stderr, r.stderrOmitted));
   return lines;
+};
+
+const skillSection = (step: SkillStep): string[] => {
+  if (step.status === 'not-run') return ['not run', ''];
+  if (step.status === 'interrupted') return ['interrupted by the user', ''];
+  if (!step.result) return [`error: ${step.error}`, ''];
+
+  // never truncated: the instructions are useless if incomplete
+  const body = step.result.content.replace(/\n$/, '');
+  const fence = '`'.repeat(Math.max(3, findMaxConsecutiveBackticks(body) + 1));
+  return [`Skill folder: \`${step.result.dir}\``, '', fence, body, fence, ''];
 };
 
 const filesSection = (step: FilesStep, baseDir: string): string[] => {
@@ -106,6 +117,13 @@ export const formatReport = (result: RunBlocksResult): string => {
     if (step.kind === 'shell') {
       lines.push(`## Step ${n}: shell (block #${step.block})`, '');
       lines.push(...shellSection(step));
+    } else if (step.kind === 'skill') {
+      const file = step.file ? ` ${step.file}` : '';
+      lines.push(
+        `## Step ${n}: skill ${step.name}${file} (block #${step.block})`,
+        '',
+      );
+      lines.push(...skillSection(step));
     } else {
       const blocks = step.blocks.map((b) => `#${b}`).join(', ');
       lines.push(`## Step ${n}: files (blocks ${blocks})`, '');

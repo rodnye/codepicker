@@ -5,7 +5,9 @@ import {
   ApplyBlocksResult,
   ParsedBlock,
   ParsedShellBlock,
+  ParsedSkillBlock,
 } from './apply';
+import { readSkill } from './skills';
 import { runCommand, commandSucceeded, CommandResult } from './shell';
 
 export type ConfirmAnswer = 'yes' | 'no' | 'all' | 'interrupt';
@@ -40,7 +42,18 @@ export interface ShellStep {
   result?: CommandResult;
 }
 
-export type Step = FilesStep | ShellStep;
+export interface SkillStep {
+  kind: 'skill';
+  /** 1-based document block number */
+  block: number;
+  name: string;
+  file?: string;
+  status: StepStatus;
+  result?: { dir: string; content: string };
+  error?: string;
+}
+
+export type Step = FilesStep | ShellStep | SkillStep;
 
 export interface RunBlocksOptions {
   dryRun?: boolean;
@@ -68,7 +81,8 @@ export interface RunBlocksResult {
 
 type PlannedStep =
   | { step: FilesStep; blocks: ParsedBlock[] }
-  | { step: ShellStep; block: ParsedShellBlock };
+  | { step: ShellStep; block: ParsedShellBlock }
+  | { step: SkillStep };
 
 const planSteps = (blocks: ParsedBlock[]): PlannedStep[] => {
   const planned: PlannedStep[] = [];
@@ -76,6 +90,19 @@ const planSteps = (blocks: ParsedBlock[]): PlannedStep[] => {
 
   blocks.forEach((block, index) => {
     const blockNumber = index + 1;
+    if (block.kind === 'skill') {
+      current = undefined;
+      const { name, file } = block as ParsedSkillBlock;
+      const step: SkillStep = {
+        kind: 'skill',
+        block: blockNumber,
+        name,
+        status: 'not-run',
+      };
+      if (file !== undefined) step.file = file;
+      planned.push({ step });
+      return;
+    }
     if (block.kind === 'shell') {
       current = undefined;
       const shell = block as ParsedShellBlock;
@@ -114,7 +141,10 @@ const preValidate = (
   const errors: RunBlocksResult['preErrors'] = [];
   blocks.forEach((block, index) => {
     const blockNumber = index + 1;
-    const filePath = block.kind === 'shell' ? undefined : block.filePath;
+    const filePath =
+      block.kind === 'file' || block.kind === 'edit'
+        ? block.filePath
+        : undefined;
     const push = (cause: string) =>
       errors.push(
         filePath === undefined
@@ -168,6 +198,15 @@ export const runBlocks = async (
 
     if (options.signal?.aborted) {
       step.status = 'interrupted';
+    } else if (step.kind === 'skill') {
+      // read-only: no confirmation needed, and it also runs in dry runs
+      try {
+        step.result = await readSkill(resolvedBase, step.name, step.file);
+        step.status = 'done';
+      } catch (error) {
+        step.error = error instanceof Error ? error.message : String(error);
+        step.status = 'failed';
+      }
     } else if (step.kind === 'files') {
       const files = item as { step: FilesStep; blocks: ParsedBlock[] };
       if (options.dryRun && commandSeen) {

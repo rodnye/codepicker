@@ -61,6 +61,18 @@ To change only part of an existing file, use an edit block instead of rewriting 
 - Larger files, or small changes: use edit blocks
 - New files: always a full codepick block
 
+## Skill blocks
+
+To read a skill (instructions stored in a `SKILL.md`), use a skill block. The opening tag is `@codepicker-skill` and the body is a single JSON object:
+
+`````@codepicker-skill
+{"name": "commit"}
+`````
+
+- `name`: the skill name, as listed in the agent harness
+- `file` (optional): another file inside the skill folder, default `SKILL.md`
+- The content comes back in the report: end your response and wait for it
+
 ## Shell blocks
 
 To delete, move or rename files, create directories, or query the project, use a shell block instead of rewriting files. The opening tag is `@codepicker-shell` and the body is a single JSON object:
