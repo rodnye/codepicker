@@ -6,6 +6,7 @@ import { parseBlocks, ParsedBlock } from './apply';
 import { runBlocks, RunBlocksResult, Step } from './run';
 import { createPromptConfirm, displaySafe } from './confirm';
 import { formatReport } from './report';
+import { runAgent } from './agent';
 
 export const main = async () => {
   const program = new Command();
@@ -178,21 +179,7 @@ export const main = async () => {
             throw new Error('No valid code blocks found in the input.');
           }
 
-          console.log(`Found ${blocks.length} block(s) to process:\n`);
-
-          for (const block of blocks) {
-            if (block.kind === 'shell') {
-              console.log(
-                `  [SHELL] ${'error' in block ? '(invalid)' : displaySafe(block.command)}`,
-              );
-              continue;
-            }
-            let status: string;
-            if (block.kind === 'edit') status = '[EDIT]';
-            else if (block.isBinary) status = '[SKIP - binary]';
-            else status = '[OK]';
-            console.log(`  ${status} ${block.filePath ?? '(invalid edit)'}`);
-          }
+          printBlocks(blocks);
 
           const hasShell = blocks.some((b) => b.kind === 'shell');
           if (
@@ -208,23 +195,7 @@ export const main = async () => {
 
           const result = await runApply(blocks, options);
 
-          if (result.preErrors.length > 0) {
-            console.log(`\nErrors: ${result.preErrors.length}`);
-            result.preErrors.forEach((e) =>
-              console.log(`  #${e.block} ${e.path ?? '(no path)'}: ${e.cause}`),
-            );
-            console.log('\nNothing was run. No files were modified.');
-          } else if (!result.ok) {
-            const stopped =
-              result.steps.findIndex((s) =>
-                ['failed', 'rejected', 'interrupted'].includes(s.status),
-              ) + 1;
-            console.log(
-              `\nStopped at step ${stopped} of ${result.steps.length}; later steps were not run.`,
-            );
-          } else if (options.dryRun) {
-            console.log('\n[Dry run] No files were modified.');
-          }
+          printOutcome(result, options.dryRun);
 
           if (options.clipboard && result.commandsLaunched > 0) {
             await clipboard.write(formatReport(result));
@@ -242,7 +213,82 @@ export const main = async () => {
       },
     );
 
+  // Agent subcommand
+  program
+    .command('agent')
+    .description(
+      'Bridge any AI chat with your project through the clipboard, until Ctrl+C or Ctrl+D.',
+    )
+    .option(
+      '-d, --dir <path>',
+      'Base directory to write files to and run commands in',
+      process.cwd(),
+    )
+    .option(
+      '-y, --yes',
+      'Run shell commands without asking for confirmation',
+      false,
+    )
+    .action(async (options: { dir: string; yes: boolean }) => {
+      try {
+        await runAgent({
+          yes: options.yes,
+          execute: async (blocks, input) => {
+            printBlocks(blocks);
+            const run = { dir: options.dir, yes: options.yes, dryRun: false };
+            const result = await runApply(blocks, run, input);
+            printOutcome(result, false);
+            return result;
+          },
+        });
+      } catch (error) {
+        console.error(
+          '✖ Error:',
+          error instanceof Error ? error.message : String(error),
+        );
+        process.exitCode = 1;
+      }
+    });
+
   await program.parseAsync(process.argv);
+};
+
+const printBlocks = (blocks: ParsedBlock[]) => {
+  console.log(`Found ${blocks.length} block(s) to process:\n`);
+
+  for (const block of blocks) {
+    if (block.kind === 'shell') {
+      console.log(
+        `  [SHELL] ${'error' in block ? '(invalid)' : displaySafe(block.command)}`,
+      );
+      continue;
+    }
+    let status: string;
+    if (block.kind === 'edit') status = '[EDIT]';
+    else if (block.isBinary) status = '[SKIP - binary]';
+    else status = '[OK]';
+    console.log(`  ${status} ${block.filePath ?? '(invalid edit)'}`);
+  }
+};
+
+const printOutcome = (result: RunBlocksResult, dryRun: boolean) => {
+  if (result.preErrors.length > 0) {
+    console.log(`\nErrors: ${result.preErrors.length}`);
+    result.preErrors.forEach((e) =>
+      console.log(`  #${e.block} ${e.path ?? '(no path)'}: ${e.cause}`),
+    );
+    console.log('\nNothing was run. No files were modified.');
+  } else if (!result.ok) {
+    const stopped =
+      result.steps.findIndex((s) =>
+        ['failed', 'rejected', 'interrupted'].includes(s.status),
+      ) + 1;
+    console.log(
+      `\nStopped at step ${stopped} of ${result.steps.length}; later steps were not run.`,
+    );
+  } else if (dryRun) {
+    console.log('\n[Dry run] No files were modified.');
+  }
 };
 
 const printFilesStep = (step: Step & { kind: 'files' }, dryRun: boolean) => {
@@ -306,12 +352,13 @@ const printShellStep = (step: Step & { kind: 'shell' }) => {
 const runApply = async (
   blocks: ParsedBlock[],
   options: { dir: string; dryRun: boolean; yes: boolean },
+  input: NodeJS.ReadableStream = process.stdin,
 ): Promise<RunBlocksResult> => {
   const controller = new AbortController();
   const onSigint = () => controller.abort();
   process.on('SIGINT', onSigint);
 
-  const prompt = createPromptConfirm(process.stdin, process.stdout);
+  const prompt = createPromptConfirm(input, process.stdout);
   let autoAccept = options.yes;
 
   try {
