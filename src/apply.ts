@@ -44,7 +44,23 @@ export interface InvalidShellBlock {
   error: string;
 }
 
+export const SKILL_BLOCK_TAG = '@codepicker-skill';
+
+export interface ParsedSkillBlock {
+  kind: 'skill';
+  name: string;
+  /** file inside the skill folder, `SKILL.md` when omitted */
+  file?: string;
+}
+
+export interface InvalidSkillBlock {
+  kind: 'skill';
+  error: string;
+}
+
 export type ParsedBlock =
+  | ParsedSkillBlock
+  | InvalidSkillBlock
   | ParsedFileBlock
   | ParsedEditBlock
   | InvalidEditBlock
@@ -92,6 +108,39 @@ const parseShellBody = (body: string): ParsedShellBlock | InvalidShellBlock => {
     timeout: (obj.timeout as number | undefined) ?? DEFAULT_SHELL_TIMEOUT,
   };
   if (obj.description !== undefined) block.description = obj.description;
+  return block;
+};
+
+/**
+ * Parse the JSON body of a `@codepicker-skill` block
+ */
+const parseSkillBody = (body: string): ParsedSkillBlock | InvalidSkillBlock => {
+  const fail = (error: string): InvalidSkillBlock => ({ kind: 'skill', error });
+
+  let data: unknown;
+  try {
+    data = JSON.parse(body);
+  } catch (error) {
+    return fail(
+      `invalid JSON: ${error instanceof Error ? error.message : String(error)}`,
+    );
+  }
+
+  if (typeof data !== 'object' || data === null || Array.isArray(data)) {
+    return fail('body must be a JSON object');
+  }
+
+  const obj = data as Record<string, unknown>;
+  if (typeof obj.name !== 'string' || obj.name.trim() === '')
+    return fail('name must be a non-empty string');
+  if (
+    obj.file !== undefined &&
+    (typeof obj.file !== 'string' || obj.file.trim() === '')
+  )
+    return fail('file must be a non-empty string');
+
+  const block: ParsedSkillBlock = { kind: 'skill', name: obj.name.trim() };
+  if (typeof obj.file === 'string') block.file = obj.file.trim();
   return block;
 };
 
@@ -183,6 +232,8 @@ export const parseBlocks = (input: string): ParsedBlock[] => {
           blocks.push(parseEditBody(contentLines.join('\n')));
         } else if (backtickMatch[2] === SHELL_BLOCK_TAG) {
           blocks.push(parseShellBody(contentLines.join('\n')));
+        } else if (backtickMatch[2] === SKILL_BLOCK_TAG) {
+          blocks.push(parseSkillBody(contentLines.join('\n')));
         } else if (contentLines.length > 0) {
           // First line should be file path comment
           // For example: `// src/some/thinghs.java`
@@ -392,7 +443,10 @@ export const applyBlocks = async (
 
   for (const [index, block] of blocks.entries()) {
     const blockNum = index + 1;
-    const blockPath = block.kind === 'shell' ? undefined : block.filePath;
+    const blockPath =
+      block.kind === 'file' || block.kind === 'edit'
+        ? block.filePath
+        : undefined;
     const addError = (cause: string) =>
       result.errors.push(
         blockPath === undefined
@@ -407,6 +461,11 @@ export const applyBlocks = async (
 
     if (block.kind === 'shell') {
       addError('shell blocks are not supported by applyBlocks');
+      continue;
+    }
+
+    if (block.kind === 'skill') {
+      addError('skill blocks are not supported by applyBlocks');
       continue;
     }
 

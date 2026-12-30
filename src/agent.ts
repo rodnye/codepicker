@@ -5,6 +5,7 @@ import clipboard from 'clipboardy';
 import { parseBlocks, ParsedBlock } from './apply';
 import { formatReport } from './report';
 import { RunBlocksResult } from './run';
+import { discoverSkills, formatSkillsSection } from './skills';
 
 export const HARNESS_FILE = 'CODEPICK_HARDNESS.md';
 export const POLL_INTERVAL = 500;
@@ -16,6 +17,8 @@ const READ_ERRORS_BEFORE_WARNING = 10;
 const OWN_HEADERS = ['# Codepicker Agent Harness', '# codepicker apply report'];
 
 export interface AgentOptions {
+  /** project directory, where its skills are looked up */
+  dir?: string;
   /** run shell blocks without confirmation */
   yes: boolean;
   /** apply the blocks of one response */
@@ -33,10 +36,14 @@ const normalize = (text: string) => text.replace(/\r\n/g, '\n').trim();
 const errorMessage = (error: unknown) =>
   error instanceof Error ? error.message : String(error);
 
-export const loadHarness = async (): Promise<string> => {
+export const loadHarness = async (
+  baseDir: string = process.cwd(),
+): Promise<string> => {
   const file = path.join(__dirname, '..', HARNESS_FILE);
   const harness = await readFile(file, 'utf-8');
-  return `${harness.trimEnd()}\n\n## Request\n\n`;
+  const skills = formatSkillsSection(await discoverSkills(baseDir));
+  const sections = [harness.trimEnd(), skills, '## Request'].filter(Boolean);
+  return `${sections.join('\n\n')}\n\n`;
 };
 
 /**
@@ -46,7 +53,7 @@ export const runAgent = async (options: AgentOptions): Promise<void> => {
   const input = options.input ?? process.stdin;
   const interval = options.interval ?? POLL_INTERVAL;
 
-  const harness = await loadHarness();
+  const harness = await loadHarness(options.dir);
   try {
     await clipboard.write(harness);
   } catch (error) {
@@ -93,7 +100,7 @@ export const runAgent = async (options: AgentOptions): Promise<void> => {
     if (blocks.length === 0) {
       console.log(
         '\nℹ New clipboard content without Codepicker blocks, nothing to run.\n' +
-        '  If the AI says it is done, you are done too. Still listening...',
+          '  If the AI says it is done, you are done too. Still listening...',
       );
       return;
     }
@@ -119,7 +126,7 @@ export const runAgent = async (options: AgentOptions): Promise<void> => {
     lastSeen = normalize(report);
     console.log(
       `\n✔ ${result.ok ? 'Report' : 'Report with errors'} copied to clipboard.\n` +
-      '→ Paste it back into the chat, then copy the next response.',
+        '→ Paste it back into the chat, then copy the next response.',
     );
   };
 
@@ -127,9 +134,9 @@ export const runAgent = async (options: AgentOptions): Promise<void> => {
   try {
     console.log(
       '✔ Agent harness copied to clipboard.\n' +
-      '→ Paste it into any AI chat and write your request at the end.\n' +
-      "→ Then click the chat's copy response button.\n\n" +
-      'Listening to the clipboard... (Ctrl+C or Ctrl+D to exit)',
+        '→ Paste it into any AI chat and write your request at the end.\n' +
+        "→ Then click the chat's copy response button.\n\n" +
+        'Listening to the clipboard... (Ctrl+C or Ctrl+D to exit)',
     );
     if (options.yes) {
       console.log(

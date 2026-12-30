@@ -132,6 +132,10 @@ It runs until `Ctrl+C` or `Ctrl+D`.
 | `-d, --dir <path>` | Target directory (default current)    |
 | `-y, --yes`        | Run shell blocks without confirmation |
 
+#### Skills
+
+The harness lists the skills found (name and description of each `SKILL.md`), and the AI reads them with `@codepicker-skill` blocks. They are looked up in the project first and then in your home, inside `.agents/skills`, `.claude/skills`, `.codex/skills`, `.opencode/skills`, `.config/opencode/skills`, `.cursor/skills` and `.github/skills`. If a name is repeated, the first one wins.
+
 #### Remote server (no clipboard)
 
 ```bash

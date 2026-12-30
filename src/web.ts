@@ -54,7 +54,7 @@ const readBody = async (req: IncomingMessage): Promise<string> => {
 export const startWebAgent = async (
   options: WebAgentOptions,
 ): Promise<WebAgent> => {
-  const harness = await loadHarness();
+  const harness = await loadHarness(options.dir);
   const page = await readFile(
     path.join(__dirname, '..', 'assets', 'web.html'),
     'utf-8',
