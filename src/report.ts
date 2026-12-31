@@ -1,5 +1,5 @@
 import path from 'path';
-import { findMaxConsecutiveBackticks } from './pick';
+import { findMaxConsecutiveBackticks } from './commands/pick';
 import { FilesStep, RunBlocksResult, ShellStep, SkillStep } from './run';
 import { OUTPUT_LIMIT } from './shell';
 

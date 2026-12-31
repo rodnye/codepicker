@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { writeFile, mkdir, stat } from 'fs/promises';
 import path from 'path';
-import { parseCodeBlocks, applyFiles } from '../src/apply';
+import { parseCodeBlocks, applyFiles } from '../src/commands/apply';
 
 vi.mock('fs/promises');
 

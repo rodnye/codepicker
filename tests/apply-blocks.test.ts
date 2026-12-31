@@ -2,7 +2,11 @@ import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { mkdtemp, rm, writeFile, readFile, mkdir } from 'fs/promises';
 import os from 'os';
 import path from 'path';
-import { parseBlocks, parseCodeBlocks, applyBlocks } from '../src/apply';
+import {
+  parseBlocks,
+  parseCodeBlocks,
+  applyBlocks,
+} from '../src/commands/apply';
 
 const bt = (n: number) => '`'.repeat(n);
 const editBlock = (obj: unknown, n = 5) =>

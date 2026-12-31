@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 
 import { main } from './main';
-import { pickFiles, PickOptions } from './pick';
+import { pickFiles, PickOptions } from './commands/pick';
 import {
   applyFiles,
   parseCodeBlocks,
@@ -12,7 +12,7 @@ import {
   ApplyBlocksOptions,
   ParsedBlock,
   ParsedShellBlock,
-} from './apply';
+} from './commands/apply';
 import {
   runBlocks,
   RunBlocksResult,

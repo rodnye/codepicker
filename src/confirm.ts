@@ -1,5 +1,5 @@
 import readline from 'readline';
-import { ParsedShellBlock } from './apply';
+import { ParsedShellBlock } from './commands/apply';
 import { ConfirmAnswer, RunBlocksOptions } from './run';
 
 /**

@@ -1,5 +1,5 @@
 import { writeFile, mkdir, stat, readFile } from 'fs/promises';
-import { isBinaryFile } from './utils/binary';
+import { isBinaryFile } from '../utils/binary';
 import path from 'path';
 
 export interface ParsedFile {

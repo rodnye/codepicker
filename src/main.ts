@@ -1,13 +1,20 @@
 import { Command } from 'commander';
 import { version } from '../package.json';
 import clipboard from 'clipboardy';
-import { pickFiles, PickOptions } from './pick';
-import { parseBlocks, ParsedBlock } from './apply';
+import { pickFiles, PickOptions } from './commands/pick';
+import { parseBlocks, ParsedBlock } from './commands/apply';
 import { runBlocks, RunBlocksResult, Step } from './run';
 import { createPromptConfirm, displaySafe } from './confirm';
 import { formatReport } from './report';
-import { runAgent } from './agent';
-import { runWebAgent, DEFAULT_WEB_PORT } from './web';
+import { runAgent } from './commands/agent';
+import { runWebAgent, DEFAULT_WEB_PORT } from './commands/web';
+import { SkillFilter } from './utils/skills';
+import {
+  addSkillOptions,
+  registerSkillsCommand,
+  SkillCliOptions,
+  toSkillFilter,
+} from './commands/skills';
 
 export const main = async () => {
   const program = new Command();
@@ -114,8 +121,11 @@ export const main = async () => {
       },
     );
 
+  // Skills subcommand
+  registerSkillsCommand(program);
+
   // Apply subcommand
-  program
+  const apply = program
     .command('apply')
     .description(
       'Read a Markdown file and extract/write its code blocks to disk, running its shell blocks.',
@@ -148,7 +158,7 @@ export const main = async () => {
           dryRun: boolean;
           clipboard: boolean;
           yes: boolean;
-        },
+        } & SkillCliOptions,
       ) => {
         try {
           let content: string;
@@ -194,7 +204,10 @@ export const main = async () => {
             );
           }
 
-          const result = await runApply(blocks, options);
+          const result = await runApply(blocks, {
+            ...options,
+            skillFilter: toSkillFilter(options),
+          });
 
           printOutcome(result, options.dryRun);
 
@@ -217,8 +230,10 @@ export const main = async () => {
       },
     );
 
+  addSkillOptions(apply);
+
   // Agent subcommand
-  program
+  const agent = program
     .command('agent')
     .description(
       'Bridge any AI chat with your project through the clipboard, until Ctrl+C or Ctrl+D.',
@@ -240,27 +255,41 @@ export const main = async () => {
     )
     .option('--port <number>', 'Port for --web', String(DEFAULT_WEB_PORT))
     .action(
-      async (options: {
-        dir: string;
-        yes: boolean;
-        web: boolean;
-        port: string;
-      }) => {
+      async (
+        options: {
+          dir: string;
+          yes: boolean;
+          web: boolean;
+          port: string;
+        } & SkillCliOptions,
+      ) => {
         try {
+          const skillFilter = toSkillFilter(options);
           if (options.web) {
             const port = Number(options.port);
             if (!Number.isInteger(port) || port < 1 || port > 65535) {
               throw new Error(`Invalid port: ${options.port}`);
             }
-            await runWebAgent({ dir: options.dir, yes: options.yes, port });
+            await runWebAgent({
+              dir: options.dir,
+              yes: options.yes,
+              port,
+              skillFilter,
+            });
             return;
           }
           await runAgent({
             dir: options.dir,
+            skillFilter,
             yes: options.yes,
             execute: async (blocks, input) => {
               printBlocks(blocks);
-              const run = { dir: options.dir, yes: options.yes, dryRun: false };
+              const run = {
+                dir: options.dir,
+                yes: options.yes,
+                dryRun: false,
+                skillFilter,
+              };
               const result = await runApply(blocks, run, input);
               printOutcome(result, false);
               return result;
@@ -275,6 +304,8 @@ export const main = async () => {
         }
       },
     );
+
+  addSkillOptions(agent);
 
   await program.parseAsync(process.argv);
 };
@@ -389,7 +420,12 @@ const printSkillStep = (step: Step & { kind: 'skill' }) => {
  */
 const runApply = async (
   blocks: ParsedBlock[],
-  options: { dir: string; dryRun: boolean; yes: boolean },
+  options: {
+    dir: string;
+    dryRun: boolean;
+    yes: boolean;
+    skillFilter?: SkillFilter;
+  },
   input: NodeJS.ReadableStream = process.stdin,
 ): Promise<RunBlocksResult> => {
   const controller = new AbortController();
@@ -403,6 +439,7 @@ const runApply = async (
     return await runBlocks(blocks, options.dir, {
       dryRun: options.dryRun,
       signal: controller.signal,
+      skillFilter: options.skillFilter,
       confirm: async (block, n) => {
         if (options.yes) return 'all';
         const answer = await prompt(block, n);

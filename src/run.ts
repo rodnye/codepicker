@@ -6,8 +6,8 @@ import {
   ParsedBlock,
   ParsedShellBlock,
   ParsedSkillBlock,
-} from './apply';
-import { readSkill } from './skills';
+} from './commands/apply';
+import { readSkill, SkillFilter } from './utils/skills';
 import { runCommand, commandSucceeded, CommandResult } from './shell';
 
 export type ConfirmAnswer = 'yes' | 'no' | 'all' | 'interrupt';
@@ -57,6 +57,8 @@ export type Step = FilesStep | ShellStep | SkillStep;
 
 export interface RunBlocksOptions {
   dryRun?: boolean;
+  /** skills that skill blocks are allowed to read */
+  skillFilter?: SkillFilter;
   confirm: (
     block: ParsedShellBlock,
     blockNumber: number,
@@ -201,7 +203,12 @@ export const runBlocks = async (
     } else if (step.kind === 'skill') {
       // read-only: no confirmation needed, and it also runs in dry runs
       try {
-        step.result = await readSkill(resolvedBase, step.name, step.file);
+        step.result = await readSkill(
+          resolvedBase,
+          step.name,
+          step.file,
+          options.skillFilter,
+        );
         step.status = 'done';
       } catch (error) {
         step.error = error instanceof Error ? error.message : String(error);
