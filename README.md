@@ -136,6 +136,24 @@ It runs until `Ctrl+C` or `Ctrl+D`.
 
 The harness lists the skills found (name and description of each `SKILL.md`), and the AI reads them with `@codepicker-skill` blocks. They are looked up in the project first and then in your home, inside `.agents/skills`, `.claude/skills`, `.codex/skills`, `.opencode/skills`, `.config/opencode/skills`, `.cursor/skills` and `.github/skills`. If a name is repeated, the first one wins.
 
+```bash
+codepicker skills                      # list them (--verbose for paths)
+codepicker skills show find-skills     # print a SKILL.md
+codepicker agent --exclude-skills "some-specific-*"
+```
+
+`skills`, `agent` and `apply` accept the same filters:
+
+| Option                           | Description                    |
+| -------------------------------- | ------------------------------ |
+| `--skills <patterns...>`         | Only the matching names        |
+| `--exclude-skills <patterns...>` | Hide the matching names        |
+| `--no-global-skills`             | Hide the skills of your home   |
+| `--no-local-skills`              | Hide the skills of the project |
+| `--no-skills`                    | Disable all skills             |
+
+Patterns accept `*` and `?`. With `apply`, write the dump file before these options.
+
 #### Remote server (no clipboard)
 
 ```bash

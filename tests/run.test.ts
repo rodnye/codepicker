@@ -3,7 +3,7 @@ import { mkdtemp, rm, readFile, writeFile, mkdir } from 'fs/promises';
 import { existsSync } from 'fs';
 import os from 'os';
 import path from 'path';
-import { parseBlocks } from '../src/apply';
+import { parseBlocks } from '../src/commands/apply';
 import { runBlocks, ConfirmAnswer } from '../src/run';
 
 const bt = (n: number) => '`'.repeat(n);

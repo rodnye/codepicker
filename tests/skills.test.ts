@@ -2,11 +2,11 @@ import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { mkdtemp, mkdir, rm, writeFile } from 'fs/promises';
 import os from 'os';
 import path from 'path';
-import { loadHarness } from '../src/agent';
-import { parseBlocks } from '../src/apply';
+import { loadHarness } from '../src/commands/agent';
+import { parseBlocks } from '../src/commands/apply';
 import { formatReport } from '../src/report';
 import { runBlocks } from '../src/run';
-import { discoverSkills, parseFrontmatter } from '../src/skills';
+import { discoverSkills, parseFrontmatter } from '../src/utils/skills';
 
 const bt = '`````';
 const skillBlock = (body: object) =>

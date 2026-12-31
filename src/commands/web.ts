@@ -6,9 +6,10 @@ import path from 'path';
 import readline from 'readline';
 import { loadHarness } from './agent';
 import { parseBlocks, ParsedBlock } from './apply';
-import { displaySafe } from './confirm';
-import { formatReport } from './report';
-import { ConfirmAnswer, runBlocks } from './run';
+import { displaySafe } from '../confirm';
+import { formatReport } from '../report';
+import { ConfirmAnswer, runBlocks } from '../run';
+import { SkillFilter } from '../utils/skills';
 
 export const DEFAULT_WEB_PORT = 4321;
 const MAX_BODY = 5 * 1024 * 1024;
@@ -19,6 +20,7 @@ export interface WebAgentOptions {
   dir: string;
   yes: boolean;
   port: number;
+  skillFilter?: SkillFilter;
 }
 
 export interface WebAgent {
@@ -54,9 +56,9 @@ const readBody = async (req: IncomingMessage): Promise<string> => {
 export const startWebAgent = async (
   options: WebAgentOptions,
 ): Promise<WebAgent> => {
-  const harness = await loadHarness(options.dir);
+  const harness = await loadHarness(options.dir, options.skillFilter);
   const page = await readFile(
-    path.join(__dirname, '..', 'assets', 'web.html'),
+    path.join(__dirname, '..', '..', 'assets', 'web.html'),
     'utf-8',
   );
   const token = randomBytes(24).toString('hex');
@@ -93,6 +95,7 @@ export const startWebAgent = async (
     try {
       const result = await runBlocks(blocks, options.dir, {
         signal: controller.signal,
+        skillFilter: options.skillFilter,
         confirm: (block) => {
           if (acceptAll) return Promise.resolve('all');
           return new Promise<ConfirmAnswer>((resolve) => {

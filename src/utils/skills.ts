@@ -1,7 +1,7 @@
 import { readdir, readFile, realpath, stat } from 'fs/promises';
 import os from 'os';
 import path from 'path';
-import { isBinaryFile } from './utils/binary';
+import { isBinaryFile } from './binary';
 
 export const SKILL_FILE = 'SKILL.md';
 
@@ -25,7 +25,36 @@ export interface Skill {
   /** absolute path of the skill folder */
   dir: string;
   scope: 'project' | 'home';
+  /** folders of other skills hidden by this one because they share its name */
+  shadowed: string[];
 }
+
+export interface SkillFilter {
+  /** `false` hides the skills of the home */
+  global?: boolean;
+  /** `false` hides the skills of the project */
+  local?: boolean;
+  /** only names matching one of these patterns (`*` and `?`) */
+  include?: string[];
+  /** hidden names, wins over `include` */
+  exclude?: string[];
+}
+
+const toRegExp = (pattern: string): RegExp => {
+  const source = pattern
+    .replace(/[.+^${}()|[\]\\]/g, '\\$&')
+    .replace(/\*/g, '.*')
+    .replace(/\?/g, '.');
+  return new RegExp(`^${source}$`);
+};
+
+const matches = (name: string, patterns: string[]) =>
+  patterns.some((pattern) => toRegExp(pattern).test(name));
+
+const isVisible = (name: string, filter: SkillFilter): boolean => {
+  if (filter.exclude && matches(name, filter.exclude)) return false;
+  return !filter.include || matches(name, filter.include);
+};
 
 const unquote = (value: string): string => {
   const quote = value[0];
@@ -70,11 +99,13 @@ export const parseFrontmatter = (content: string): Record<string, string> => {
   );
 };
 
+type FoundSkill = Omit<Skill, 'shadowed'>;
+
 const scanDir = async (
   dir: string,
   scope: Skill['scope'],
   depth: number,
-): Promise<Skill[]> => {
+): Promise<FoundSkill[]> => {
   let names: string[];
   try {
     names = (await readdir(dir)).sort();
@@ -82,7 +113,7 @@ const scanDir = async (
     return [];
   }
 
-  const skills: Skill[] = [];
+  const skills: FoundSkill[] = [];
   for (const entry of names) {
     // hidden folders hold things like `.trash`
     if (entry.startsWith('.') || entry === 'node_modules') continue;
@@ -116,23 +147,33 @@ const scanDir = async (
 };
 
 /**
- * Skills of the project and of the home. When a name is repeated, the first
- * one wins: project before home, then the order of `SKILL_DIRS`
+ * Visible skills of the project and of the home. When a name is repeated, the
+ * first one wins: project before home, then the order of `SKILL_DIRS`
  */
 export const discoverSkills = async (
   baseDir: string,
+  filter: SkillFilter = {},
   homeDir: string = os.homedir(),
 ): Promise<Skill[]> => {
-  const roots: [string, Skill['scope']][] = [
-    [baseDir, 'project'],
-    [homeDir, 'home'],
-  ];
+  const roots: [string, Skill['scope']][] = [];
+  if (filter.local !== false) roots.push([baseDir, 'project']);
+  if (filter.global !== false) roots.push([homeDir, 'home']);
+
   const found = new Map<string, Skill>();
+  // the same folder may be reached twice (symlinks, project inside the home)
+  const seen = new Set<string>();
   for (const [root, scope] of roots) {
     for (const skillDir of SKILL_DIRS) {
       const dir = path.resolve(root, skillDir);
       for (const skill of await scanDir(dir, scope, 1)) {
-        if (!found.has(skill.name)) found.set(skill.name, skill);
+        if (!isVisible(skill.name, filter)) continue;
+        const real = await realpath(skill.dir);
+        if (seen.has(real)) continue;
+        seen.add(real);
+
+        const winner = found.get(skill.name);
+        if (winner) winner.shadowed.push(skill.dir);
+        else found.set(skill.name, { ...skill, shadowed: [] });
       }
     }
   }
@@ -140,15 +181,16 @@ export const discoverSkills = async (
 };
 
 /**
- * Read a file of a skill (`SKILL.md` by default). Nothing outside the skill
- * folder can be read
+ * Read a file of a skill (`SKILL.md` by default). Hidden skills and anything
+ * outside the skill folder can't be read
  */
 export const readSkill = async (
   baseDir: string,
   name: string,
   file: string = SKILL_FILE,
+  filter: SkillFilter = {},
 ): Promise<{ dir: string; content: string }> => {
-  const skills = await discoverSkills(baseDir);
+  const skills = await discoverSkills(baseDir, filter);
   const skill = skills.find((s) => s.name === name);
   if (!skill) {
     const available = skills.map((s) => s.name).join(', ') || 'none';

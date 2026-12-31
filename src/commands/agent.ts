@@ -3,9 +3,13 @@ import path from 'path';
 import readline from 'readline';
 import clipboard from 'clipboardy';
 import { parseBlocks, ParsedBlock } from './apply';
-import { formatReport } from './report';
-import { RunBlocksResult } from './run';
-import { discoverSkills, formatSkillsSection } from './skills';
+import { formatReport } from '../report';
+import { RunBlocksResult } from '../run';
+import {
+  discoverSkills,
+  formatSkillsSection,
+  SkillFilter,
+} from '../utils/skills';
 
 export const HARNESS_FILE = 'CODEPICK_HARDNESS.md';
 export const POLL_INTERVAL = 500;
@@ -19,6 +23,8 @@ const OWN_HEADERS = ['# Codepicker Agent Harness', '# codepicker apply report'];
 export interface AgentOptions {
   /** project directory, where its skills are looked up */
   dir?: string;
+  /** which skills are listed in the harness */
+  skillFilter?: SkillFilter;
   /** run shell blocks without confirmation */
   yes: boolean;
   /** apply the blocks of one response */
@@ -38,10 +44,13 @@ const errorMessage = (error: unknown) =>
 
 export const loadHarness = async (
   baseDir: string = process.cwd(),
+  skillFilter?: SkillFilter,
 ): Promise<string> => {
-  const file = path.join(__dirname, '..', HARNESS_FILE);
+  const file = path.join(__dirname, '..', '..', HARNESS_FILE);
   const harness = await readFile(file, 'utf-8');
-  const skills = formatSkillsSection(await discoverSkills(baseDir));
+  const skills = formatSkillsSection(
+    await discoverSkills(baseDir, skillFilter),
+  );
   const sections = [harness.trimEnd(), skills, '## Request'].filter(Boolean);
   return `${sections.join('\n\n')}\n\n`;
 };
@@ -53,7 +62,7 @@ export const runAgent = async (options: AgentOptions): Promise<void> => {
   const input = options.input ?? process.stdin;
   const interval = options.interval ?? POLL_INTERVAL;
 
-  const harness = await loadHarness(options.dir);
+  const harness = await loadHarness(options.dir, options.skillFilter);
   try {
     await clipboard.write(harness);
   } catch (error) {

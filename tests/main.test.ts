@@ -4,7 +4,10 @@ import glob from 'fast-glob';
 import { isBinaryFile } from '../src/utils/binary';
 import { addLineNumbers, formatSizeInMB } from '../src/utils/pipes';
 import { filterByIgnoreFile } from '../src/utils/ignore';
-import { findMaxConsecutiveBackticks, getFileContent } from '../src/pick';
+import {
+  findMaxConsecutiveBackticks,
+  getFileContent,
+} from '../src/commands/pick';
 import { main } from '../src/main';
 
 vi.mock('fs/promises');

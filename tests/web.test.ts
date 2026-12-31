@@ -4,7 +4,7 @@ import { existsSync } from 'fs';
 import { request } from 'http';
 import os from 'os';
 import path from 'path';
-import { startWebAgent, WebAgent } from '../src/web';
+import { startWebAgent, WebAgent } from '../src/commands/web';
 
 const bt = '`````';
 const fileBlock = (p: string, c: string) => `${bt}\n// ${p}\n${c}\n${bt}`;

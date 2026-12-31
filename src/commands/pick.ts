@@ -1,15 +1,15 @@
 import { readFile, stat } from 'fs/promises';
 import path from 'path';
 import glob from 'fast-glob';
-import { isBinaryFile } from './utils/binary';
-import { addLineNumbers, formatSizeInMB } from './utils/pipes';
-import { filterByIgnoreFile, filterByIgnorePatterns } from './utils/ignore';
-import { DEFAULTS_IGNORE_PATTERNS } from './consts';
+import { isBinaryFile } from '../utils/binary';
+import { addLineNumbers, formatSizeInMB } from '../utils/pipes';
+import { filterByIgnoreFile, filterByIgnorePatterns } from '../utils/ignore';
+import { DEFAULTS_IGNORE_PATTERNS } from '../consts';
 import {
   checkGitInstalled,
   cloneRepository,
   cleanupTempDir,
-} from './utils/git';
+} from '../utils/git';
 
 export interface PickOptions {
   patterns: string[];
@@ -52,8 +52,9 @@ export async function pickFiles(options: PickOptions): Promise<string> {
     // If remote is specified, clone repository
     if (remote) {
       await checkGitInstalled();
-      tempDir = await cloneRepository(remote, remoteBranch);
-      process.chdir(tempDir);
+      const dir = await cloneRepository(remote, remoteBranch);
+      tempDir = dir;
+      process.chdir(dir);
     } else {
       process.chdir(cwd);
     }
@@ -139,7 +140,7 @@ export async function pickFiles(options: PickOptions): Promise<string> {
     }
 
     if (includeDocs) {
-      const docPath = path.join(__dirname, '../CODEPICK_FORMAT.md');
+      const docPath = path.join(__dirname, '../../CODEPICK_FORMAT.md');
       const docContent = await readFile(docPath, 'utf-8');
       output =
         output.length > 0 ? docContent + '\n\n---\n\n' + output : docContent;

@@ -4,7 +4,7 @@ import os from 'os';
 import path from 'path';
 import { PassThrough } from 'stream';
 import clipboard from 'clipboardy';
-import { runAgent } from '../src/agent';
+import { runAgent } from '../src/commands/agent';
 import { runBlocks } from '../src/run';
 
 vi.mock('clipboardy', () => ({ default: { read: vi.fn(), write: vi.fn() } }));
