@@ -254,6 +254,7 @@ export const main = async () => {
       false,
     )
     .option('--port <number>', 'Port for --web', String(DEFAULT_WEB_PORT))
+    .option('--sound', 'Ring the terminal bell when a run finishes', false)
     .action(
       async (
         options: {
@@ -261,6 +262,7 @@ export const main = async () => {
           yes: boolean;
           web: boolean;
           port: string;
+          sound: boolean;
         } & SkillCliOptions,
       ) => {
         try {
@@ -274,6 +276,7 @@ export const main = async () => {
               dir: options.dir,
               yes: options.yes,
               port,
+              sound: options.sound,
               skillFilter,
             });
             return;
@@ -282,6 +285,7 @@ export const main = async () => {
             dir: options.dir,
             skillFilter,
             yes: options.yes,
+            sound: options.sound,
             execute: async (blocks, input) => {
               printBlocks(blocks);
               const run = {

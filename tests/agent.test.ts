@@ -79,6 +79,26 @@ describe('runAgent', () => {
     expect(await readFile(path.join(dir, 'a.txt'), 'utf-8')).toBe('two');
   });
 
+  it.each([
+    [true, 1],
+    [false, 0],
+  ])('with sound %s rings %i time(s) per run', async (sound, times) => {
+    const write = vi.spyOn(process.stdout, 'write');
+    agent = runAgent({
+      yes: true,
+      sound,
+      execute,
+      input: input as unknown as NodeJS.ReadStream,
+      interval: 5,
+    });
+    await vi.waitFor(() => expect(board).toContain('## Request'));
+    board = fileBlock('a.txt', 'one');
+    await waitForReport();
+    await settle();
+    const bells = write.mock.calls.filter(([chunk]) => chunk === '\x07');
+    expect(bells).toHaveLength(times);
+  });
+
   it('ignores content without blocks', async () => {
     await start();
     board = 'All done!';

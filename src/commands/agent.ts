@@ -1,4 +1,7 @@
+import { spawn } from 'child_process';
+import { existsSync, writeFileSync } from 'fs';
 import { readFile } from 'fs/promises';
+import os from 'os';
 import path from 'path';
 import readline from 'readline';
 import clipboard from 'clipboardy';
@@ -10,9 +13,76 @@ import {
   formatSkillsSection,
   SkillFilter,
 } from '../utils/skills';
+import { BELL_WAV_BASE64 } from '../assets/bell.wav';
 
 export const HARNESS_FILE = 'CODEPICK_HARDNESS.md';
 export const POLL_INTERVAL = 500;
+
+/** players per platform, in order of preference */
+const BELL_PLAYERS: Record<
+  string,
+  Array<(sound: string) => [string, string[]]>
+> = {
+  darwin: [(sound) => ['afplay', [sound]]],
+  win32: [
+    (sound) => [
+      'powershell',
+      [
+        '-NoProfile',
+        '-NonInteractive',
+        '-Command',
+        `(New-Object Media.SoundPlayer '${sound.replace(/'/g, "''")}').PlaySync()`,
+      ],
+    ],
+  ],
+  linux: [
+    (sound) => ['paplay', [sound]],
+    (sound) => ['pw-play', [sound]],
+    (sound) => ['aplay', ['-q', sound]],
+    (sound) => [
+      'ffplay',
+      ['-nodisp', '-autoexit', '-loglevel', 'quiet', sound],
+    ],
+  ],
+};
+
+let bellFile: string | undefined;
+
+/** writes the embedded WAV to the temp dir once and returns its path */
+const bellSoundFile = (): string | undefined => {
+  if (bellFile && existsSync(bellFile)) return bellFile;
+  try {
+    const file = path.join(os.tmpdir(), `codepicker-bell-${process.pid}.wav`);
+    writeFileSync(file, Buffer.from(BELL_WAV_BASE64, 'base64'));
+    bellFile = file;
+    return file;
+  } catch {
+    return undefined;
+  }
+};
+
+const playBell = (sound: string, index = 0): void => {
+  const players = BELL_PLAYERS[process.platform] ?? BELL_PLAYERS.linux;
+  const make = players[index];
+  if (!make) return;
+  const [command, args] = make(sound);
+  const child = spawn(command, args, { stdio: 'ignore', detached: true });
+  // player not installed: try the next one
+  child.on('error', () => playBell(sound, index + 1));
+  child.unref();
+};
+
+/**
+ * Terminal bell. Modern terminals render BEL silently, so we also play a
+ * short embedded WAV through the platform's built-in player (afplay on
+ * macOS, PowerShell on Windows, paplay/pw-play/aplay/ffplay on Linux).
+ * The BEL byte is kept for terminals (and SSH clients) that still honour it.
+ */
+export const ringBell = () => {
+  const sound = bellSoundFile();
+  if (sound) playBell(sound);
+  process.stdout.write('\x07');
+};
 
 /** consecutive failed clipboard reads before warning the user */
 const READ_ERRORS_BEFORE_WARNING = 10;
@@ -27,6 +97,8 @@ export interface AgentOptions {
   skillFilter?: SkillFilter;
   /** run shell blocks without confirmation */
   yes: boolean;
+  /** ring the terminal bell when a run finishes */
+  sound?: boolean;
   /** apply the blocks of one response */
   execute: (
     blocks: ParsedBlock[],
@@ -127,16 +199,21 @@ export const runAgent = async (options: AgentOptions): Promise<void> => {
     }
 
     unwatch();
-    const result = await options.execute(blocks, input);
-    if (result.steps.some((s) => s.status === 'interrupted')) stop();
+    try {
+      const result = await options.execute(blocks, input);
+      if (result.steps.some((s) => s.status === 'interrupted')) stop();
 
-    const report = formatReport(result);
-    await clipboard.write(report);
-    lastSeen = normalize(report);
-    console.log(
-      `\n✔ ${result.ok ? 'Report' : 'Report with errors'} copied to clipboard.\n` +
-        '→ Paste it back into the chat, then copy the next response.',
-    );
+      const report = formatReport(result);
+      await clipboard.write(report);
+      lastSeen = normalize(report);
+      console.log(
+        `\n✔ ${result.ok ? 'Report' : 'Report with errors'} copied to clipboard.\n` +
+          '→ Paste it back into the chat, then copy the next response.',
+      );
+    } finally {
+      // after the report is in the clipboard, or if the run broke
+      if (options.sound) ringBell();
+    }
   };
 
   process.on('SIGINT', stop);

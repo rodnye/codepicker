@@ -77,6 +77,13 @@ describe('web bridge', () => {
     expect(await readFile(path.join(dir, 'a.txt'), 'utf-8')).toBe('hello');
   });
 
+  it('offers the sound button and counts finished runs', async () => {
+    expect(await (await call('/')).text()).toContain('id="sound"');
+    expect((await state()).runs).toBe(0);
+    await call('/api/apply', fileBlock('a.txt', 'a'));
+    await vi.waitFor(async () => expect((await state()).runs).toBe(1));
+  });
+
   it('rejects content without blocks', async () => {
     expect((await call('/api/apply', 'hi')).status).toBe(400);
   });

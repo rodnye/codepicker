@@ -131,6 +131,9 @@ It runs until `Ctrl+C` or `Ctrl+D`.
 | ------------------ | ------------------------------------- |
 | `-d, --dir <path>` | Target directory (default current)    |
 | `-y, --yes`        | Run shell blocks without confirmation |
+| `--sound`          | Ring the terminal bell after each run |
+
+The bell also works through SSH, as long as your terminal has it enabled. With `--web`, the page has its own **Notification sound** button
 
 #### Skills
 

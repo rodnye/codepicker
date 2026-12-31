@@ -36,6 +36,7 @@
   <body>
     <h1>Codepicker agent</h1>
     <p id="status">Connecting...</p>
+    <button id="sound" aria-pressed="false">🔇 Notification sound: off</button>
 
     <h2>1. Start the chat</h2>
     <button id="copyHarness">Copy harness</button>
@@ -97,6 +98,54 @@
         }
       };
 
+      let soundOn = false;
+      let audio;
+      try {
+        soundOn = localStorage.getItem('codepicker-sound') === 'on';
+      } catch {}
+
+      // browsers only allow audio after the user interacts with the page
+      const unlockAudio = () => {
+        if (!soundOn) return;
+        audio ??= new AudioContext();
+        if (audio.state === 'suspended') audio.resume();
+      };
+
+      const beep = () => {
+        if (!soundOn || !audio) return;
+        [660, 880].forEach((frequency, i) => {
+          const start = audio.currentTime + i * 0.15;
+          const oscillator = audio.createOscillator();
+          const gain = audio.createGain();
+          oscillator.frequency.value = frequency;
+          gain.gain.setValueAtTime(0.2, start);
+          gain.gain.exponentialRampToValueAtTime(0.001, start + 0.14);
+          oscillator.connect(gain).connect(audio.destination);
+          oscillator.start(start);
+          oscillator.stop(start + 0.15);
+        });
+      };
+
+      const showSound = () => {
+        $('sound').textContent = soundOn
+          ? '🔔 Notification sound: on'
+          : '🔇 Notification sound: off';
+        $('sound').setAttribute('aria-pressed', soundOn);
+      };
+
+      $('sound').onclick = () => {
+        soundOn = !soundOn;
+        try {
+          localStorage.setItem('codepicker-sound', soundOn ? 'on' : 'off');
+        } catch {}
+        showSound();
+        unlockAudio();
+        beep(); // preview
+      };
+      document.addEventListener('pointerdown', unlockAudio);
+      document.addEventListener('keydown', unlockAudio);
+      showSound();
+
       const submit = async () => {
         const body = $('response').value;
         if (!body.trim()) return;
@@ -112,7 +161,10 @@
       const refresh = async () => {
         try {
           const next = await api('state');
-          if (state.running && !next.running) notice = 'Done. Copy the report.';
+          if (next.runs > state.runs) {
+            notice = 'Done. Copy the report.';
+            beep();
+          }
           state = next;
           $('status').textContent = next.pending
             ? 'Waiting for your confirmation.'

@@ -4,7 +4,7 @@ import { createServer, IncomingMessage, ServerResponse } from 'http';
 import { AddressInfo } from 'net';
 import path from 'path';
 import readline from 'readline';
-import { loadHarness } from './agent';
+import { loadHarness, ringBell } from './agent';
 import { parseBlocks, ParsedBlock } from './apply';
 import { displaySafe } from '../confirm';
 import { formatReport } from '../report';
@@ -20,6 +20,8 @@ export interface WebAgentOptions {
   dir: string;
   yes: boolean;
   port: number;
+  /** ring the terminal bell when a run finishes */
+  sound?: boolean;
   skillFilter?: SkillFilter;
 }
 
@@ -65,6 +67,8 @@ export const startWebAgent = async (
 
   const state = {
     running: false,
+    /** finished runs: the page detects even those shorter than its polling */
+    runs: 0,
     log: '',
     report: '',
     pending: undefined as Pending | undefined,
@@ -125,6 +129,8 @@ export const startWebAgent = async (
       console.error('✖ Error:', errorMessage(error));
     } finally {
       state.running = false;
+      state.runs++;
+      if (options.sound) ringBell();
     }
   };
 
